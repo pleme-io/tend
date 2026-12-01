@@ -549,7 +549,22 @@ pub fn read_repo_forge(stdout: &str) -> (Vec<Instance>, bool) {
                 }
                 instances.push(i);
             }
-            Some(repo) => instances.push(Instance::blind(repo, "no local clone to compare")),
+            Some(repo) if v.get("refused").is_some() => {
+                let mut i = Instance::seen(repo);
+                i.drifted = true;
+                i.detail = clip(&format!(
+                    "catalog entry refused: {}",
+                    v["refused"].as_str().unwrap_or_default()
+                ));
+                instances.push(i);
+            }
+            Some(repo) if v.get("missing_dir").is_some() => {
+                instances.push(Instance::blind(repo, "no local clone to compare"));
+            }
+            Some(repo) => instances.push(Instance::blind(
+                repo,
+                clip(&format!("a record of no known shape: {line}")),
+            )),
         }
     }
     (instances, complete)
@@ -1577,5 +1592,26 @@ mod tests {
             Duration::from_secs(5),
         );
         assert!(matches!(r, Ran::Failed(w) if w.contains("not found")));
+    }
+
+    #[test]
+    fn a_refused_catalog_entry_is_one_drifted_instance_and_its_siblings_stay_seen() {
+        let stdout = [
+            r#"{"repo":"broken","refused":"invalid value for :kind: unknown `:bidama-repo`"}"#,
+            r#"{"drifts":[],"repo":"kensa","summary":{"boilerplate":0,"hybrid":0,"authored":0,"missing":0,"modified":0}}"#,
+            r#"{"missing_dir":true,"repo":"gone"}"#,
+            r#"{"missing_repos":1,"specs_total":3,"summary":{"boilerplate":0,"hybrid":0,"authored":0,"missing":0,"modified":0}}"#,
+        ]
+        .join("\n");
+        let (instances, complete) = read_repo_forge(&stdout);
+        assert!(complete);
+        let by = |n: &str| instances.iter().find(|i| i.name == n).unwrap();
+        assert_eq!(by("broken").sight, "seen");
+        assert!(by("broken").drifted);
+        assert!(by("broken").detail.contains("unknown `:bidama-repo`"));
+        assert_eq!(by("kensa").sight, "seen");
+        assert!(!by("kensa").drifted);
+        assert_eq!(by("gone").sight, "blind");
+        assert_eq!(by("gone").why, "no local clone to compare");
     }
 }
