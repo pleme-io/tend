@@ -1243,8 +1243,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_bidama";
         authors = [
@@ -1265,8 +1265,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_check";
         authors = [
@@ -1291,8 +1291,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_fmt";
         authors = [
@@ -1321,8 +1321,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_host";
         authors = [
@@ -1387,8 +1387,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         procMacro = true;
         libName = "blue_lang_host_macros";
@@ -1419,8 +1419,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_mondou";
         authors = [
@@ -1484,8 +1484,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_pkg";
         authors = [
@@ -1563,8 +1563,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_proc";
         authors = [
@@ -1621,8 +1621,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_runtime";
         authors = [
@@ -1766,8 +1766,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_saturate";
         authors = [
@@ -1792,8 +1792,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_syntax";
         authors = [
@@ -1814,8 +1814,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "bc996b26fafb25240ec11ae3ef5214d56efdff96";
-          sha256 = "133rflgwk83pdlifw09lvpgzx0bvf550am0gsh9jxbwgv68b6n86";
+          rev = "5dc047fa5713c728cb4289ec72581c27adf8d038";
+          sha256 = "0b7nd66ab1r02yy5rahhhw5ja3x71pwnrjvqhd0aqshsfvbz4bvh";
         };
         libName = "blue_lang_waku";
         authors = [
@@ -5126,11 +5126,11 @@ rec {
         };
         resolvedDefaultFeatures = [ "allocator-api2" "default" "default-hasher" "equivalent" "inline-more" "raw-entry" ];
       };
-      "hashbrown 0.17.1" = rec {
+      "hashbrown 0.17.2" = rec {
         crateName = "hashbrown";
-        version = "0.17.1";
+        version = "0.17.2";
         edition = "2024";
-        sha256 = "0jmqz7i4yl6cm7rbn0i2ffkfrmwi6xkmzkaldr2v8bcsx2v0jngd";
+        sha256 = "1g1194xfmdlc8wl098vwg4cqxfh51jwsxyk28glb5zx5lqhslpkk";
         features = {
           "alloc" = [ "dep:alloc" ];
           "allocator-api2" = [ "dep:allocator-api2" ];
@@ -6268,7 +6268,7 @@ rec {
           }
           {
             name = "hashbrown";
-            packageId = "hashbrown 0.17.1";
+            packageId = "hashbrown 0.17.2";
             usesDefaultFeatures = false;
           }
           {
@@ -7044,8 +7044,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/kanshou";
-          rev = "61c849d51c596b7423ed2204946f90ef104ec7e5";
-          sha256 = "1793dxnr1q2c2khj7ajpi7x7f4n63vw8b3d6cc11bpwv2c55wg7f";
+          rev = "de5b666fde80aec08d7d41089266c39d3b39e07a";
+          sha256 = "0k4cl8nw194z7h8ag9rvga08227clhm88r30rx1f04f3v9wknjzj";
         };
         authors = [
           "pleme-io"
@@ -7103,8 +7103,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/kanshou";
-          rev = "61c849d51c596b7423ed2204946f90ef104ec7e5";
-          sha256 = "1793dxnr1q2c2khj7ajpi7x7f4n63vw8b3d6cc11bpwv2c55wg7f";
+          rev = "de5b666fde80aec08d7d41089266c39d3b39e07a";
+          sha256 = "0k4cl8nw194z7h8ag9rvga08227clhm88r30rx1f04f3v9wknjzj";
         };
         procMacro = true;
         libName = "kanshou_derive";
@@ -8794,8 +8794,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/opencode-zen";
-          rev = "119df988b3717c45a858c188622d55165c29bbf5";
-          sha256 = "0lisps9vwcqwbj6zjwyzszi74v1m03s3l7jvcgaxkc2m8k5ayv63";
+          rev = "acbab11212e51649a498b2fa68c62947d91ec0db";
+          sha256 = "1208ydfdg5s61g2ndhx82p7j7yyrndwnms5pjgmhb0x7bnd57k1d";
         };
         libName = "opencode_zen";
         authors = [
@@ -9430,7 +9430,7 @@ rec {
       };
       "pleme-tend" = rec {
         crateName = "pleme-tend";
-        version = "0.3.48";
+        version = "0.3.49";
         edition = "2021";
         crateBin = [
           {
@@ -12266,8 +12266,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/samba";
-          rev = "6a3b56309440857ba7ba5de155c0b11a60373766";
-          sha256 = "1n3j4qkfmfcib5brlfmrl5hhmhknl086z82px3m9b6rcwz9m5ds7";
+          rev = "3af1aacebe34ce2bb94e4f965c3efaf5cbd3bf3d";
+          sha256 = "0wgbcwjpygr6k00j0jjvyvaylghdr74x2yz5yp6538y8jdml70vj";
         };
         dependencies = [
           {
@@ -13319,8 +13319,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_budget";
         authors = [
@@ -13350,8 +13350,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_dag";
         authors = [
@@ -13385,8 +13385,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_emit";
         authors = [
@@ -13424,8 +13424,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_gate";
         authors = [
@@ -13450,8 +13450,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_retry";
         authors = [
@@ -13477,8 +13477,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_scheduler";
         authors = [
@@ -13554,8 +13554,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "b8daa7c336c4887d50e98487ca6f2024b7a46122";
-          sha256 = "0khyix0arw62kwg2psz8fhzmyivcr6dqgl0l0rdd6sqplpd0dlcw";
+          rev = "2c9d3dc0a48ed4b990f0397b960ceba8dca8eb94";
+          sha256 = "1kpb2pwqswfx82g6ppay9lgam9wp0706azyd6s4n8m7sd61kgnch";
         };
         libName = "shigoto_types";
         authors = [
@@ -14902,8 +14902,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/todoku";
-          rev = "3610304712280fbb0194135f30285887caea9b3f";
-          sha256 = "0zz5lcmdz6cr8zqcrpsif3f7dsjfw02chxbw9n23fv1cfdp2qcg7";
+          rev = "12c4f8af09a17372e2b8064ebc394136fc96c9fb";
+          sha256 = "0kam9fjjsrz84aza0ix77b5k8cpllrdzlpz94w0nnvsbhz41j8wi";
         };
         dependencies = [
           {
@@ -16129,8 +16129,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/tsunagu";
-          rev = "8c41f2de0dbb6f0b1dc13086cbec669e2e994aa1";
-          sha256 = "1mry7kayn4m2ksjdzz2jp79fmyclks235ms91vyy7q9g42g4b5ds";
+          rev = "0b7b849f89d7407d5147c112ad5dc5f69ce673eb";
+          sha256 = "0xpwbxaf5n4v4m41x4v1737wp38xpyimzaridicjbsdp9gn8z7wh";
         };
         dependencies = [
           {
