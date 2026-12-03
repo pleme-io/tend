@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "e4f72d2491bc143314a73fe78b8f81ea99e86d73053c1b5a3dbf8fcb3ae36237",
+  "cargo_lock_sha256": "9a482c4635d6744c90b831aed06f0a89ddc709964e1a0bfed7d30db4c5a3816f",
   "manifest_sha256": {
-    "Cargo.toml": "a7cdf45ee16e8c08da3461e43e18bf6ce21da9e840b46fd85253101c77b3eb72"
+    "Cargo.toml": "d73efaeeeb3a23893482d3828dda024756d7f2b4b771fb9fbf7de9d212d1e6f1"
   },
   "target_resolves": {
     "base": {
@@ -207,7 +207,7 @@
         "runtime_dependencies": [
           {
             "name": "anstyle",
-            "package_key": "anstyle-1.0.14",
+            "package_key": "anstyle-1.0.15",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -232,11 +232,11 @@
           "std"
         ]
       },
-      "anstream-1.0.0": {
+      "anstream-1.0.1": {
         "runtime_dependencies": [
           {
             "name": "anstyle",
-            "package_key": "anstyle-1.0.14",
+            "package_key": "anstyle-1.0.15",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -246,7 +246,7 @@
           },
           {
             "name": "anstyle_parse",
-            "package_key": "anstyle-parse-1.0.0",
+            "package_key": "anstyle-parse-1.0.1",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -256,7 +256,7 @@
           },
           {
             "name": "anstyle_query",
-            "package_key": "anstyle-query-1.1.5",
+            "package_key": "anstyle-query-1.1.6",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -266,7 +266,7 @@
           },
           {
             "name": "colorchoice",
-            "package_key": "colorchoice-1.0.5",
+            "package_key": "colorchoice-1.0.6",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -302,7 +302,7 @@
           "wincon"
         ]
       },
-      "anstyle-1.0.14": {
+      "anstyle-1.0.15": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
@@ -310,7 +310,7 @@
           "std"
         ]
       },
-      "anstyle-parse-1.0.0": {
+      "anstyle-parse-1.0.1": {
         "runtime_dependencies": [
           {
             "name": "utf8parse",
@@ -329,7 +329,7 @@
           "utf8"
         ]
       },
-      "anstyle-query-1.1.5": {
+      "anstyle-query-1.1.6": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -429,7 +429,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -465,7 +465,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -840,7 +840,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1044,7 +1044,7 @@
         ],
         "features": []
       },
-      "backon-1.6.0": {
+      "backon-1.7.0": {
         "runtime_dependencies": [
           {
             "name": "fastrand",
@@ -1063,7 +1063,7 @@
             "features": [],
             "uses_default_features": true,
             "optional": true,
-            "target": "cfg(not(target_arch = \"wasm32\"))",
+            "target": "cfg(not(target_family = \"wasm\"))",
             "tree": "target"
           }
         ],
@@ -1153,11 +1153,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-bidama-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "block-buffer-0.12.1": {
         "runtime_dependencies": [
           {
-            "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "name": "hybrid_array",
+            "package_key": "hybrid-array-0.4.15",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1169,11 +1169,27 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-bidama-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
+        "runtime_dependencies": [
+          {
+            "name": "blue_lang_waku",
+            "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
+      "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1195,11 +1211,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1231,7 +1247,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "proc_macro2",
@@ -1269,7 +1285,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-mondou-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-mondou-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -1286,7 +1302,7 @@
           },
           {
             "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1296,7 +1312,7 @@
           },
           {
             "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1306,7 +1322,7 @@
           },
           {
             "name": "blue_lang_runtime",
-            "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1316,7 +1332,7 @@
           },
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1326,7 +1342,7 @@
           },
           {
             "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1346,7 +1362,7 @@
           },
           {
             "name": "tameshi",
-            "package_key": "tameshi-0.1.14",
+            "package_key": "tameshi-0.1.15",
             "kind": "normal",
             "features": [
               "merkle"
@@ -1370,7 +1386,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -1387,7 +1403,7 @@
           },
           {
             "name": "blue_lang_bidama",
-            "package_key": "blue-lang-bidama-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-bidama-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1397,7 +1413,7 @@
           },
           {
             "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1407,7 +1423,7 @@
           },
           {
             "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1417,7 +1433,7 @@
           },
           {
             "name": "blue_lang_mondou",
-            "package_key": "blue-lang-mondou-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-mondou-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1427,7 +1443,7 @@
           },
           {
             "name": "blue_lang_proc",
-            "package_key": "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1437,7 +1453,7 @@
           },
           {
             "name": "blue_lang_runtime",
-            "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1447,7 +1463,7 @@
           },
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1457,7 +1473,7 @@
           },
           {
             "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1518,12 +1534,23 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
+        "build_dependencies": [
+          {
+            "name": "serde_json",
+            "package_key": "serde_json-1.0.154",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          }
+        ],
         "features": [
           "embedded"
         ]
       },
-      "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "bao",
@@ -1550,7 +1577,7 @@
           },
           {
             "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1560,7 +1587,7 @@
           },
           {
             "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1570,7 +1597,7 @@
           },
           {
             "name": "blue_lang_proc",
-            "package_key": "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1580,7 +1607,7 @@
           },
           {
             "name": "blue_lang_saturate",
-            "package_key": "blue-lang-saturate-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-saturate-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1590,7 +1617,7 @@
           },
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1600,7 +1627,7 @@
           },
           {
             "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1622,11 +1649,10 @@
           },
           {
             "name": "ed25519_dalek",
-            "package_key": "ed25519-dalek-2.2.0",
+            "package_key": "ed25519-dalek-3.0.0",
             "kind": "normal",
             "features": [
               "fast",
-              "std",
               "zeroize"
             ],
             "uses_default_features": false,
@@ -1696,7 +1722,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [
               "logging",
@@ -1785,7 +1811,7 @@
           },
           {
             "name": "x25519_dalek",
-            "package_key": "x25519-dalek-2.0.1",
+            "package_key": "x25519-dalek-3.0.0",
             "kind": "normal",
             "features": [
               "precomputed-tables",
@@ -1801,7 +1827,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-saturate-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-saturate-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "egg",
@@ -1827,7 +1853,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "tatara_lisp",
@@ -1843,11 +1869,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+      "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2232,7 +2258,7 @@
         "runtime_dependencies": [
           {
             "name": "anstream",
-            "package_key": "anstream-1.0.0",
+            "package_key": "anstream-1.0.1",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2242,7 +2268,7 @@
           },
           {
             "name": "anstyle",
-            "package_key": "anstyle-1.0.14",
+            "package_key": "anstyle-1.0.15",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2352,7 +2378,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "colorchoice-1.0.5": {
+      "colorchoice-1.0.6": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -2708,6 +2734,22 @@
           "std"
         ]
       },
+      "crypto-common-0.2.2": {
+        "runtime_dependencies": [
+          {
+            "name": "hybrid_array",
+            "package_key": "hybrid-array-0.4.15",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "darling-0.23.0": {
         "runtime_dependencies": [
           {
@@ -3021,6 +3063,35 @@
           "subtle"
         ]
       },
+      "digest-0.11.3": {
+        "runtime_dependencies": [
+          {
+            "name": "block_buffer",
+            "package_key": "block-buffer-0.12.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "common",
+            "package_key": "crypto-common-0.2.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "block-api",
+          "default"
+        ]
+      },
       "dirs-6.0.0": {
         "runtime_dependencies": [
           {
@@ -3141,10 +3212,23 @@
           }
         ],
         "build_dependencies": [],
-        "features": [
-          "alloc",
-          "std"
-        ]
+        "features": []
+      },
+      "ed25519-3.0.0": {
+        "runtime_dependencies": [
+          {
+            "name": "signature",
+            "package_key": "signature-3.0.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "ed25519-dalek-2.2.0": {
         "runtime_dependencies": [
@@ -3199,6 +3283,57 @@
             "optional": false,
             "target": null,
             "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "digest",
+          "signature"
+        ]
+      },
+      "ed25519-dalek-3.0.0": {
+        "runtime_dependencies": [
+          {
+            "name": "curve25519_dalek",
+            "package_key": "curve25519-dalek-5.1.0",
+            "kind": "normal",
+            "features": [
+              "digest"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "ed25519",
+            "package_key": "ed25519-3.0.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sha2",
+            "package_key": "sha2-0.11.3",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
           },
           {
             "name": "zeroize",
@@ -3213,11 +3348,7 @@
         ],
         "build_dependencies": [],
         "features": [
-          "alloc",
-          "digest",
           "fast",
-          "signature",
-          "std",
           "zeroize"
         ]
       },
@@ -3539,7 +3670,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -3569,7 +3700,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -4043,7 +4174,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -4963,7 +5094,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -4987,6 +5118,24 @@
       },
       "httpdate-1.0.3": {
         "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
+      "hybrid-array-0.4.15": {
+        "runtime_dependencies": [
+          {
+            "name": "typenum",
+            "package_key": "typenum-1.20.1",
+            "kind": "normal",
+            "features": [
+              "const-generics"
+            ],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
         "build_dependencies": [],
         "features": []
       },
@@ -5094,7 +5243,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -5194,7 +5343,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -5294,7 +5443,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -6346,11 +6495,11 @@
           "v1_35"
         ]
       },
-      "kanshou-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": {
+      "kanshou-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": {
         "runtime_dependencies": [
           {
             "name": "kanshou_derive",
-            "package_key": "kanshou-derive-0.1.11-b93311873442a7465c5665c02a76772a75650cbe",
+            "package_key": "kanshou-derive-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -6434,7 +6583,7 @@
           "derive"
         ]
       },
-      "kanshou-derive-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": {
+      "kanshou-derive-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": {
         "runtime_dependencies": [
           {
             "name": "proc_macro2",
@@ -6721,7 +6870,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -7123,7 +7272,7 @@
           },
           {
             "name": "backon",
-            "package_key": "backon-1.6.0",
+            "package_key": "backon-1.7.0",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -7807,7 +7956,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "opencode-zen-0.1.4-e6beef3ffe320f21818253f19c1b447dc603e853": {
+      "opencode-zen-0.1.4-1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8": {
         "runtime_dependencies": [
           {
             "name": "reqwest",
@@ -8342,7 +8491,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "pin-project-lite-0.2.18": {
+      "pin-project-lite-0.2.19": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -8384,7 +8533,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "pleme-tend-0.3.49": {
+      "pleme-tend-0.3.50": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -8428,7 +8577,7 @@
           },
           {
             "name": "blue_lang_host",
-            "package_key": "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8438,7 +8587,7 @@
           },
           {
             "name": "blue_lang_runtime",
-            "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+            "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8579,7 +8728,7 @@
           },
           {
             "name": "kanshou",
-            "package_key": "kanshou-0.1.11-b93311873442a7465c5665c02a76772a75650cbe",
+            "package_key": "kanshou-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8633,7 +8782,7 @@
           },
           {
             "name": "opencode_zen",
-            "package_key": "opencode-zen-0.1.4-e6beef3ffe320f21818253f19c1b447dc603e853",
+            "package_key": "opencode-zen-0.1.4-1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8739,7 +8888,7 @@
           },
           {
             "name": "samba",
-            "package_key": "samba-0.1.7-6776361afddf058ba237579120d76b50f9b39e7d",
+            "package_key": "samba-0.1.7-07a30c0a76aa974e59b1c1da8da7c617b84d5a42",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8803,7 +8952,7 @@
           },
           {
             "name": "shigoto_budget",
-            "package_key": "shigoto-budget-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-budget-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8813,7 +8962,7 @@
           },
           {
             "name": "shigoto_dag",
-            "package_key": "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8823,7 +8972,7 @@
           },
           {
             "name": "shigoto_emit",
-            "package_key": "shigoto-emit-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-emit-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8833,7 +8982,7 @@
           },
           {
             "name": "shigoto_gate",
-            "package_key": "shigoto-gate-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-gate-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8843,7 +8992,7 @@
           },
           {
             "name": "shigoto_retry",
-            "package_key": "shigoto-retry-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-retry-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8853,7 +9002,7 @@
           },
           {
             "name": "shigoto_scheduler",
-            "package_key": "shigoto-scheduler-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-scheduler-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8863,7 +9012,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8908,7 +9057,7 @@
           },
           {
             "name": "todoku",
-            "package_key": "todoku-0.1.11-45f943e92e5819b0d18e0c38622f532522083599",
+            "package_key": "todoku-0.1.11-91df3dfb6393ef99a5a001432254995925392a42",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -8972,7 +9121,7 @@
           },
           {
             "name": "tsunagu",
-            "package_key": "tsunagu-0.1.13-cf206134ad0dd98b6c4715ab7945a7b691045609",
+            "package_key": "tsunagu-0.1.13-43907f5a6e432cb8ab2be0934aa8ec66b818ed43",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -9450,7 +9599,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -9492,7 +9641,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [
               "std"
@@ -9642,7 +9791,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [
               "std"
@@ -10453,7 +10602,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -10463,7 +10612,7 @@
           },
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [
               "std",
@@ -10713,7 +10862,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -11069,7 +11218,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "rustls-0.23.46": {
+      "rustls-0.23.47": {
         "runtime_dependencies": [
           {
             "name": "log",
@@ -11271,7 +11420,7 @@
           "default"
         ]
       },
-      "samba-0.1.7-6776361afddf058ba237579120d76b50f9b39e7d": {
+      "samba-0.1.7-07a30c0a76aa974e59b1c1da8da7c617b84d5a42": {
         "runtime_dependencies": [
           {
             "name": "async_nats",
@@ -12381,6 +12530,42 @@
           "std"
         ]
       },
+      "sha2-0.11.3": {
+        "runtime_dependencies": [
+          {
+            "name": "cfg_if",
+            "package_key": "cfg-if-1.0.5",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "cpufeatures",
+            "package_key": "cpufeatures-0.3.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))",
+            "tree": "target"
+          },
+          {
+            "name": "digest",
+            "package_key": "digest-0.11.3",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "sharded-slab-0.1.7": {
         "runtime_dependencies": [
           {
@@ -12418,7 +12603,7 @@
           "tilde"
         ]
       },
-      "shigoto-budget-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-budget-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "serde",
@@ -12434,7 +12619,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12456,7 +12641,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "petgraph",
@@ -12482,7 +12667,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12504,7 +12689,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-emit-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-emit-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "async_trait",
@@ -12540,7 +12725,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12562,11 +12747,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-gate-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-gate-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "shigoto_dag",
-            "package_key": "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12576,7 +12761,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12588,7 +12773,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-retry-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-retry-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "serde",
@@ -12604,7 +12789,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12616,7 +12801,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-scheduler-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-scheduler-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -12674,7 +12859,7 @@
           },
           {
             "name": "shigoto_budget",
-            "package_key": "shigoto-budget-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-budget-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12684,7 +12869,7 @@
           },
           {
             "name": "shigoto_dag",
-            "package_key": "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12694,7 +12879,7 @@
           },
           {
             "name": "shigoto_emit",
-            "package_key": "shigoto-emit-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-emit-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12704,7 +12889,7 @@
           },
           {
             "name": "shigoto_gate",
-            "package_key": "shigoto-gate-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-gate-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12714,7 +12899,7 @@
           },
           {
             "name": "shigoto_retry",
-            "package_key": "shigoto-retry-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-retry-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12724,7 +12909,7 @@
           },
           {
             "name": "shigoto_types",
-            "package_key": "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b",
+            "package_key": "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -12771,7 +12956,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+      "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
         "runtime_dependencies": [
           {
             "name": "async_trait",
@@ -13184,6 +13369,11 @@
           "std"
         ]
       },
+      "signature-3.0.0": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
       "simd-adler32-0.3.10": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -13365,7 +13555,9 @@
       "subtle-2.6.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "const-generics"
+        ]
       },
       "symbol_table-0.2.0": {
         "runtime_dependencies": [
@@ -13566,7 +13758,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "tameshi-0.1.14": {
+      "tameshi-0.1.15": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -14203,7 +14395,7 @@
           "default"
         ]
       },
-      "todoku-0.1.11-45f943e92e5819b0d18e0c38622f532522083599": {
+      "todoku-0.1.11-91df3dfb6393ef99a5a001432254995925392a42": {
         "runtime_dependencies": [
           {
             "name": "async_trait",
@@ -14393,7 +14585,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -14502,7 +14694,7 @@
         "runtime_dependencies": [
           {
             "name": "rustls",
-            "package_key": "rustls-0.23.46",
+            "package_key": "rustls-0.23.47",
             "kind": "normal",
             "features": [
               "std"
@@ -14544,7 +14736,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -14615,7 +14807,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -14989,7 +15181,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -15182,7 +15374,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -15307,7 +15499,7 @@
           },
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -15644,7 +15836,7 @@
         "runtime_dependencies": [
           {
             "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.18",
+            "package_key": "pin-project-lite-0.2.19",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -15672,7 +15864,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "tsunagu-0.1.13-cf206134ad0dd98b6c4715ab7945a7b691045609": {
+      "tsunagu-0.1.13-43907f5a6e432cb8ab2be0934aa8ec66b818ed43": {
         "runtime_dependencies": [
           {
             "name": "dirs",
@@ -15782,7 +15974,9 @@
       "typenum-1.20.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "const-generics"
+        ]
       },
       "ucd-trie-0.1.8": {
         "runtime_dependencies": [],
@@ -16097,11 +16291,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "x25519-dalek-2.0.1": {
+      "x25519-dalek-3.0.0": {
         "runtime_dependencies": [
           {
             "name": "curve25519_dalek",
-            "package_key": "curve25519-dalek-4.1.3",
+            "package_key": "curve25519-dalek-5.1.0",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -16111,7 +16305,7 @@
           },
           {
             "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
+            "package_key": "rand_core-0.10.1",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -16123,9 +16317,7 @@
             "name": "zeroize",
             "package_key": "zeroize-1.9.2",
             "kind": "normal",
-            "features": [
-              "zeroize_derive"
-            ],
+            "features": [],
             "uses_default_features": false,
             "optional": true,
             "target": null,
@@ -16557,11 +16749,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -16571,7 +16763,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -16581,7 +16773,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -16591,7 +16783,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -16658,7 +16850,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -16675,7 +16867,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -16915,6 +17107,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.1": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -16946,6 +17184,59 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -16971,7 +17262,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -17154,7 +17444,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18010,7 +18300,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -18304,11 +18594,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18318,7 +18608,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18328,7 +18618,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18338,7 +18628,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18418,7 +18708,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -18435,7 +18725,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -18614,6 +18904,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.1": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -18645,6 +18981,59 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -18670,7 +19059,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -18853,7 +19241,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -19655,7 +20043,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -19792,11 +20180,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -19806,7 +20194,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -19816,7 +20204,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -19826,7 +20214,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -19906,7 +20294,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -19923,7 +20311,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -20102,6 +20490,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.1": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -20133,6 +20567,59 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -20158,7 +20645,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -20341,7 +20827,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21022,7 +21508,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -21169,11 +21655,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21183,7 +21669,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21193,7 +21679,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21203,7 +21689,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21270,7 +21756,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -21287,7 +21773,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -21572,6 +22058,79 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -21597,7 +22156,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -21828,7 +22386,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -22674,7 +23232,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -22978,11 +23536,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -22992,7 +23550,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -23002,7 +23560,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -23012,7 +23570,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -23092,7 +23650,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -23109,7 +23667,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -23333,6 +23891,79 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -23358,7 +23989,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -23589,7 +24219,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24381,7 +25011,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -24528,11 +25158,11 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24542,7 +25172,7 @@
               },
               {
                 "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24552,7 +25182,7 @@
               },
               {
                 "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24562,7 +25192,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24642,7 +25272,7 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+          "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -24659,7 +25289,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1",
+                "package_key": "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24883,6 +25513,79 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               },
               {
                 "name": "zeroize",
@@ -24908,7 +25611,6 @@
               }
             ],
             "features": [
-              "alloc",
               "digest",
               "precomputed-tables",
               "zeroize"
@@ -25139,7 +25841,7 @@
               },
               {
                 "name": "pin_project_lite",
-                "package_key": "pin-project-lite-0.2.18",
+                "package_key": "pin-project-lite-0.2.19",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25810,7 +26512,7 @@
               },
               {
                 "name": "rustls",
-                "package_key": "rustls-0.23.46",
+                "package_key": "rustls-0.23.47",
                 "kind": "normal",
                 "features": [
                   "std"
@@ -25938,16 +26640,16 @@
     "annotate-snippets-0.12.18": {
       "edition": "2024"
     },
-    "anstream-1.0.0": {
+    "anstream-1.0.1": {
       "edition": "2021"
     },
-    "anstyle-1.0.14": {
+    "anstyle-1.0.15": {
       "edition": "2021"
     },
-    "anstyle-parse-1.0.0": {
+    "anstyle-parse-1.0.1": {
       "edition": "2021"
     },
-    "anstyle-query-1.1.5": {
+    "anstyle-query-1.1.6": {
       "edition": "2021"
     },
     "anyhow-1.0.105": {
@@ -26005,7 +26707,7 @@
       "build_script": "builder/main.rs",
       "links": "aws_lc_0_47_0"
     },
-    "backon-1.6.0": {
+    "backon-1.7.0": {
       "edition": "2024"
     },
     "bao-0.13.1": {
@@ -26030,42 +26732,45 @@
     "block-buffer-0.10.4": {
       "edition": "2018"
     },
-    "blue-lang-bidama-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "block-buffer-0.12.1": {
+      "edition": "2024"
+    },
+    "blue-lang-bidama-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021",
       "proc_macro": true
     },
-    "blue-lang-mondou-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-mondou-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-saturate-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-saturate-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
-    "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": {
+    "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": {
       "edition": "2021"
     },
     "brotli-9.1.3": {
@@ -26145,7 +26850,7 @@
     "cmake-0.1.58": {
       "edition": "2021"
     },
-    "colorchoice-1.0.5": {
+    "colorchoice-1.0.6": {
       "edition": "2021"
     },
     "colored-2.2.0": {
@@ -26205,8 +26910,15 @@
     "crypto-common-0.1.7": {
       "edition": "2018"
     },
+    "crypto-common-0.2.2": {
+      "edition": "2024"
+    },
     "curve25519-dalek-4.1.3": {
       "edition": "2021",
+      "build_script": "build.rs"
+    },
+    "curve25519-dalek-5.1.0": {
+      "edition": "2024",
       "build_script": "build.rs"
     },
     "curve25519-dalek-derive-0.1.1": {
@@ -26242,6 +26954,9 @@
     "digest-0.10.7": {
       "edition": "2018"
     },
+    "digest-0.11.3": {
+      "edition": "2024"
+    },
     "dirs-6.0.0": {
       "edition": "2015"
     },
@@ -26269,8 +26984,14 @@
     "ed25519-2.2.3": {
       "edition": "2021"
     },
+    "ed25519-3.0.0": {
+      "edition": "2024"
+    },
     "ed25519-dalek-2.2.0": {
       "edition": "2021"
+    },
+    "ed25519-dalek-3.0.0": {
+      "edition": "2024"
     },
     "educe-0.6.0": {
       "edition": "2021",
@@ -26469,6 +27190,9 @@
     "httpdate-1.0.3": {
       "edition": "2021"
     },
+    "hybrid-array-0.4.15": {
+      "edition": "2024"
+    },
     "hyper-1.13.0": {
       "edition": "2021"
     },
@@ -26587,10 +27311,10 @@
       "build_script": "build.rs",
       "links": "k8s-openapi-0.28.0"
     },
-    "kanshou-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": {
+    "kanshou-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": {
       "edition": "2024"
     },
-    "kanshou-derive-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": {
+    "kanshou-derive-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": {
       "edition": "2024",
       "proc_macro": true
     },
@@ -26745,7 +27469,7 @@
     "opaque-debug-0.3.1": {
       "edition": "2018"
     },
-    "opencode-zen-0.1.4-e6beef3ffe320f21818253f19c1b447dc603e853": {
+    "opencode-zen-0.1.4-1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8": {
       "edition": "2021"
     },
     "openssl-probe-0.2.2": {
@@ -26814,7 +27538,7 @@
       "edition": "2021",
       "proc_macro": true
     },
-    "pin-project-lite-0.2.18": {
+    "pin-project-lite-0.2.19": {
       "edition": "2018"
     },
     "pkcs8-0.10.2": {
@@ -26823,7 +27547,7 @@
     "pkg-config-0.3.34": {
       "edition": "2021"
     },
-    "pleme-tend-0.3.49": {
+    "pleme-tend-0.3.50": {
       "edition": "2021",
       "binaries": [
         {
@@ -26996,7 +27720,7 @@
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "rustls-0.23.46": {
+    "rustls-0.23.47": {
       "edition": "2021",
       "build_script": "build.rs"
     },
@@ -27030,7 +27754,7 @@
     "safe_arch-0.7.4": {
       "edition": "2018"
     },
-    "samba-0.1.7-6776361afddf058ba237579120d76b50f9b39e7d": {
+    "samba-0.1.7-07a30c0a76aa974e59b1c1da8da7c617b84d5a42": {
       "edition": "2024"
     },
     "same-file-1.0.6": {
@@ -27133,31 +27857,34 @@
     "sha2-0.10.9": {
       "edition": "2018"
     },
+    "sha2-0.11.3": {
+      "edition": "2024"
+    },
     "sharded-slab-0.1.7": {
       "edition": "2018"
     },
     "shellexpand-3.1.2": {
       "edition": "2018"
     },
-    "shigoto-budget-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-budget-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-emit-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-emit-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-gate-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-gate-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-retry-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-retry-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-scheduler-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-scheduler-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
-    "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": {
+    "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": {
       "edition": "2024"
     },
     "shikumi-0.1.1086": {
@@ -27174,6 +27901,9 @@
     },
     "signature-2.2.0": {
       "edition": "2021"
+    },
+    "signature-3.0.0": {
+      "edition": "2024"
     },
     "simd-adler32-0.3.10": {
       "edition": "2018"
@@ -27240,7 +27970,7 @@
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "tameshi-0.1.14": {
+    "tameshi-0.1.15": {
       "edition": "2024",
       "binaries": [
         {
@@ -27307,7 +28037,7 @@
     "tinyvec-1.13.3": {
       "edition": "2018"
     },
-    "todoku-0.1.11-45f943e92e5819b0d18e0c38622f532522083599": {
+    "todoku-0.1.11-91df3dfb6393ef99a5a001432254995925392a42": {
       "edition": "2024",
       "binaries": [
         {
@@ -27384,7 +28114,7 @@
     "tryhard-0.5.2": {
       "edition": "2018"
     },
-    "tsunagu-0.1.13-cf206134ad0dd98b6c4715ab7945a7b691045609": {
+    "tsunagu-0.1.13-43907f5a6e432cb8ab2be0934aa8ec66b818ed43": {
       "edition": "2024"
     },
     "twox-hash-2.1.5": {
@@ -27493,8 +28223,8 @@
     "writeable-0.6.4": {
       "edition": "2021"
     },
-    "x25519-dalek-2.0.1": {
-      "edition": "2021"
+    "x25519-dalek-3.0.0": {
+      "edition": "2024"
     },
     "yansi-1.0.1": {
       "edition": "2021"
@@ -27543,32 +28273,32 @@
     }
   },
   "git_nar_sha256": {
-    "blue-lang-bidama-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-check-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-fmt-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-host-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-host-macros-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-mondou-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-pkg-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-proc-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-runtime-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-saturate-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-syntax-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
-    "blue-lang-waku-0.0.192-c161341703a92b49356125ab350628ae63f5e3e1": "sha256-DFM4J01Xy2LInlHqVxvWHBPqa7r18Vk75PtvvoiyQVg=",
+    "blue-lang-bidama-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-check-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-fmt-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-host-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-host-macros-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-mondou-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-pkg-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-proc-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-runtime-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-saturate-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-syntax-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
+    "blue-lang-waku-0.0.192-360315a7e9c4fa892d52ef346b7aaeab2aa21776": "sha256-P2ZniO7tV4uGu/KsIZZxe5eimlD2CAoP+pF3Dj7Ji2s=",
     "graphql-synthesizer-0.1.2-d2e707d5609e5430b15c158e174d3c13036c7997": "sha256-R4QmtbsuqaO7E+0Od06+TdX9+YigBhekz57VlbFKqs0=",
-    "kanshou-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": "sha256-SAd8t1VymE4FJcZc9TCosZHe3sRdfnBvE7/AvwErvHA=",
-    "kanshou-derive-0.1.11-b93311873442a7465c5665c02a76772a75650cbe": "sha256-SAd8t1VymE4FJcZc9TCosZHe3sRdfnBvE7/AvwErvHA=",
-    "opencode-zen-0.1.4-e6beef3ffe320f21818253f19c1b447dc603e853": "sha256-WEYZ5emfgTl95KiddnjypXFveyVYgxEIj78YCfUwzN0=",
-    "samba-0.1.7-6776361afddf058ba237579120d76b50f9b39e7d": "sha256-eemFtGaVjz3FWs6BWVY1fpyoZZfmu77Jb3WfjniybbQ=",
-    "shigoto-budget-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-dag-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-emit-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-gate-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-retry-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-scheduler-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "shigoto-types-0.1.19-6d1b9999ea099e3a20bb865f7369169c3a2a966b": "sha256-shcnLJYwjGYG1AcPDrxe2SUob5G84A2JPScMQKn+W84=",
-    "todoku-0.1.11-45f943e92e5819b0d18e0c38622f532522083599": "sha256-rHDu2/qUVY2yKlAf0v22ZpZx9bExrn3OzTXyJI9AA/E=",
-    "tsunagu-0.1.13-cf206134ad0dd98b6c4715ab7945a7b691045609": "sha256-lYOsyqri3YP083UvnTnKaEN3c5VxNu8eFuDtsy637C4="
+    "kanshou-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": "sha256-6x+20POSa0/V4BAZREdEAideZAXqIEz+J8q5umYGD/I=",
+    "kanshou-derive-0.1.11-9727507e58a46d0a2341fd7eca25b67075a257f7": "sha256-6x+20POSa0/V4BAZREdEAideZAXqIEz+J8q5umYGD/I=",
+    "opencode-zen-0.1.4-1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8": "sha256-Oe9KXOnDprq+/WbQmUJ3CdQtlyXB4iU3VmJs7oMW4zk=",
+    "samba-0.1.7-07a30c0a76aa974e59b1c1da8da7c617b84d5a42": "sha256-KvZlNHKM9VdYoB3aum0ALeMsSARclriFIIJKgjxids0=",
+    "shigoto-budget-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-dag-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-emit-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-gate-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-retry-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-scheduler-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "shigoto-types-0.1.19-04fc9e94c398593a9469c91164e0c1b2c683b50a": "sha256-9nYs8ISqj+h/n/I0wd8syFkVgA7oLHLKoSHRAO7x8q4=",
+    "todoku-0.1.11-91df3dfb6393ef99a5a001432254995925392a42": "sha256-908Fk1WOCJ8xd+UdhsNgWPHfD0y3eSg3SrrpDdvvI3s=",
+    "tsunagu-0.1.13-43907f5a6e432cb8ab2be0934aa8ec66b818ed43": "sha256-BfgeOCyF2KZPZaVjzZGo3cJ5d3RVsIVt5DqjB4fXyas="
   },
   "flake_metadata": {}
 }
