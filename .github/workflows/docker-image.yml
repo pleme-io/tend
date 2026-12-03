@@ -65,27 +65,17 @@ jobs:
           bot-pat: ${{ secrets.BOT_PAT }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo registry
-        uses: actions/cache@v4
+      - name: nix build .#tend-x86_64-unknown-linux-musl
+        id: tend
+        uses: pleme-io/actions/nix-build@main
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            cargo-${{ runner.os }}-
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Build tend binary (linux/amd64, with operator feature)
-        run: cargo build --release --features operator --bin tend
+          flake-ref: .#tend-x86_64-unknown-linux-musl
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Stage Dockerfile context
         run: |
           mkdir -p docker-context
-          cp target/release/tend docker-context/tend
+          cp ${{ steps.tend.outputs.out-path }}/bin/tend docker-context/tend
           cat > docker-context/Dockerfile <<'EOF'
           FROM debian:bookworm-slim
           LABEL org.opencontainers.image.source=https://github.com/pleme-io/tend
