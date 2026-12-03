@@ -34,6 +34,12 @@ pub struct Settings {
     pub patterns: Vec<String>,
     pub debris_alert_gib: u64,
     pub interval_minutes: u64,
+    pub build_cache_enabled: bool,
+    pub build_cache_roots: Vec<String>,
+    pub build_cache_depth: u64,
+    pub build_cache_skip: Vec<String>,
+    pub build_cache_paths: Vec<String>,
+    pub build_cache_interval_minutes: u64,
 }
 
 impl Settings {
@@ -207,7 +213,7 @@ fn own_uid() -> Option<u32> {
         .map(|m| m.uid())
 }
 
-fn expand(text: &str) -> PathBuf {
+pub(crate) fn expand(text: &str) -> PathBuf {
     PathBuf::from(shellexpand::tilde(text.trim()).into_owned())
 }
 
@@ -881,7 +887,7 @@ pub(crate) fn beat_path() -> PathBuf {
         .join("agent-scratch-beat.json")
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let dir = path
         .parent()
         .ok_or_else(|| anyhow!("{} has no parent", path.display()))?;
@@ -987,11 +993,17 @@ pub fn textfile(run: &Run) -> String {
 
 /// # Errors
 /// A record could not be written.
-pub fn record(run: &Run, s: &Settings, textfile_path: Option<&Path>) -> Result<()> {
+pub fn record(
+    run: &Run,
+    s: &Settings,
+    textfile_path: Option<&Path>,
+    census: Option<&crate::build_cache::Census>,
+) -> Result<()> {
     write_atomic(&snapshot_path(), &serde_json::to_vec(run)?)?;
     write_atomic(&beat_path(), &serde_json::to_vec(&beat_json(run, s))?)?;
     if let Some(p) = textfile_path {
-        std::fs::write(p, textfile(run).as_bytes()).map_err(|e| anyhow!("{}: {e}", p.display()))?;
+        let text = textfile(run) + &census.map(crate::build_cache::textfile).unwrap_or_default();
+        std::fs::write(p, text.as_bytes()).map_err(|e| anyhow!("{}: {e}", p.display()))?;
     }
     let log = crate::audit::AuditLog::default_path();
     for sc in run.scratch.iter().filter(|sc| sc.removed.is_some()) {
@@ -1030,8 +1042,16 @@ pub async fn watch(settings: Option<PathBuf>, textfile_path: Option<&Path>) {
                         pressured: &system_pressured,
                     };
                     let outcome = run(&d, Mode::Apply, SystemTime::now(), &host)?;
+                    let census = crate::build_cache::refresh(&d.settings, SystemTime::now())
+                        .unwrap_or_else(|e| {
+                            eprintln!("build-cache census refused: {e:#}");
+                            crate::build_cache::latest()
+                        });
+                    if let Some(c) = &census {
+                        eprintln!("build-cache {}: {}", c.verdict, c.detail);
+                    }
                     if let Outcome::Ran(r) = &outcome {
-                        record(r, &d.settings, textfile_path.as_deref())?;
+                        record(r, &d.settings, textfile_path.as_deref(), census.as_ref())?;
                     }
                     anyhow::Ok(outcome)
                 })

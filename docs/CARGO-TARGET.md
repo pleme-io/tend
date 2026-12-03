@@ -175,3 +175,26 @@ measure now and save the snapshot (`<cache>/daemon/scratchpad.json`); the
 daemon refreshes it every `interval_minutes` and audits verdicts as
 `scratchpad_verdicts`; the session-start hook prints each verdict line with
 the measurement age.
+
+## Non-nix build caches (`src/build_cache.rs`, `blue/build_cache.b`)
+
+Every pleme-io build goes through nix, so any cargo target dir, sccache dir or
+cargo home cache on a node is a second cache that only fills its disk
+(operator, 2026-12-03). The census reports each one; it deletes nothing.
+
+- **What it finds:** every cargo target dir of any name, tagged or not, up to
+  `build_cache_depth` below each of `build_cache_roots` (not descending
+  hidden dirs or `build_cache_skip`), plus a `rust-analyzer`-style dir inside a
+  plain `target/`; and each `build_cache_paths` entry that holds anything.
+  A root it cannot read is reported, never read as empty.
+- **Where it runs:** the agent-scratch watcher (`tend agent-scratch watch` on
+  NixOS, the daemon's agent-scratch loop on the Macs) runs it every
+  `build_cache_interval_minutes` and writes
+  `~/.cache/tend/daemon/build-cache-beat.json` each tick (plantao's inbox reads
+  it as `build cache <host>`) and, with `--textfile`, `tend_build_cache_*`
+  gauges per path (vmalert `NonNixBuildCache`, `BuildCacheCensusStale`,
+  `BuildCacheCensusBlind`).
+- **Configuration:** the `build_cache_*` fields of `blue/agent_scratch.b`,
+  laid over by a node's `agent-scratch.b`; `build_cache_enabled = false`
+  configures it off (the beat then says so, verdict ok).
+- **Now:** `tend build-cache report [--json]` runs the census and prints it.

@@ -1,7 +1,7 @@
 @moduledoc """
 agent_scratch: the lifecycle of agent scratch directories on a node. A directory under the managed root that carries a valid `.tend-scratch` marker is reclaimed once its declared ttl has run out, or once nothing has been written in it past the idle limit, and only when no live process holds it. Disk pressure shortens the ttl by `pressure_ttl_pct`, never below `floor_hours`. A directory without a marker, or one outside the root, is debris: reported with a command as text, never deleted.
 
-The class's configuration is declared here too: `defaults()` is the whole of it, and a node's own `agent-scratch.b` lays fields over it, each field checked alone.
+The class's configuration is declared here too: `defaults()` is the whole of it, and a node's own `agent-scratch.b` lays fields over it, each field checked alone. The `build_cache_*` fields configure the census of non-nix build caches (blue/build_cache.b) the same watcher runs; `build_cache_enabled` false configures it off.
 
     verdicts([cand(10, 9, 9 * hour, 3 * hour, "free")], settings({})["settings"], false) #=> ["remove-expired"]
 """
@@ -43,7 +43,20 @@ def defaults()
       *-agent-scratch
     ],
     "debris_alert_gib" => 1,
-    "interval_minutes" => 15
+    "interval_minutes" => 15,
+    "build_cache_enabled" => true,
+    "build_cache_roots" => %w[~ ~/.cache /tmp /var/tmp],
+    "build_cache_depth" => 7,
+    "build_cache_skip" => %w[Library node_modules vendor],
+    "build_cache_paths" => %w[
+      ~/.cache/sccache
+      ~/Library/Caches/Mozilla.sccache
+      ~/.cargo/registry
+      ~/.cargo/git
+      ~/.cargo/bin
+      ~/.cargo/target
+    ],
+    "build_cache_interval_minutes" => 60
   }
 end
 
@@ -59,7 +72,13 @@ def table()
     field("watch_paths", list_of(text)),
     field("patterns", list_of(text)),
     field("debris_alert_gib", int_in(0, 100_000)),
-    field("interval_minutes", int_in(1, 1440))
+    field("interval_minutes", int_in(1, 1440)),
+    field("build_cache_enabled", flag),
+    field("build_cache_roots", list_of(text)),
+    field("build_cache_depth", int_in(1, 16)),
+    field("build_cache_skip", list_of(text)),
+    field("build_cache_paths", list_of(text)),
+    field("build_cache_interval_minutes", int_in(1, 10080))
   ]
 end
 

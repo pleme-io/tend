@@ -8,7 +8,19 @@
   outputs =
     { substrate, ... }:
     let
-      tool = substrate.rust.tool { src = ./.; };
+      tool = substrate.rust.tool {
+        src = ./.;
+        tests.cargo.runs = [
+          {
+            args = [
+              "--bin"
+              "tend"
+              "--ignore-rust-version"
+            ];
+            harnessArgs = [ "build_cache::" ];
+          }
+        ];
+      };
       embeddedBlue =
         system: tend:
         substrate.inputs.nixpkgs.legacyPackages.${system}.runCommand "tend-embedded-blue" { } ''

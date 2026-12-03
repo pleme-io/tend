@@ -47,8 +47,17 @@ async fn agent_scratch_loop(mut shutdown: tsunagu::Shutdown) {
                         std::time::SystemTime::now(),
                         &host,
                     )?;
+                    let census =
+                        crate::build_cache::refresh(&declared.settings, std::time::SystemTime::now())
+                            .unwrap_or_else(|e| {
+                                eprintln!("daemon: build-cache census refused: {e:#}");
+                                None
+                            });
+                    if let Some(c) = census.as_ref().filter(|c| c.verdict != "ok") {
+                        eprintln!("  build-cache {}: {}", c.verdict, c.detail);
+                    }
                     if let crate::agent_scratch::Outcome::Ran(run) = &outcome {
-                        crate::agent_scratch::record(run, &declared.settings, None)?;
+                        crate::agent_scratch::record(run, &declared.settings, None, None)?;
                     }
                     anyhow::Ok(outcome)
                 })

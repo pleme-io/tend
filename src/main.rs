@@ -10,6 +10,7 @@ mod audit;
 mod backoff;
 mod blue_config;
 mod blue_policy;
+mod build_cache;
 mod cache;
 mod cargo_target;
 mod ci_trim;
@@ -162,6 +163,15 @@ enum Commands {
     AgentScratch {
         #[command(subcommand)]
         action: AgentScratchAction,
+    },
+
+    #[command(
+        about = "Non-nix build caches on this node: every cargo target dir and named cache, with size and idle time; report only",
+        long_about = "Walks build_cache_roots to build_cache_depth (skipping build_cache_skip) for cargo target dirs of any name, tagged or not, and measures each build_cache_paths entry that holds anything. Every pleme-io build goes through nix, so each one found is a second cache; the verdict is blue/build_cache.b. The agent-scratch watcher runs the same census every build_cache_interval_minutes and writes the beat plantao reads and the textfile vmalert reads (NonNixBuildCache). Deletes nothing."
+    )]
+    BuildCache {
+        #[command(subcommand)]
+        action: BuildCacheAction,
     },
 
     #[command(
@@ -630,6 +640,20 @@ struct AgentScratchArgs {
 }
 
 #[derive(Subcommand)]
+enum BuildCacheAction {
+    #[command(about = "Run the census now and print it; writes nothing")]
+    Report {
+        #[arg(
+            long,
+            help = "A blue file defining agent_scratch(), whose build_cache_* fields are laid over the defaults"
+        )]
+        settings: Option<PathBuf>,
+        #[arg(long, help = "Emit the census as JSON")]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum AgentScratchAction {
     #[command(about = "Judge every scratch dir and report debris; deletes nothing")]
     Report {
@@ -971,7 +995,12 @@ async fn main() -> Result<()> {
             };
             let outcome = agent_scratch::run(&declared, mode, std::time::SystemTime::now(), &host)?;
             if let agent_scratch::Outcome::Ran(run) = &outcome {
-                agent_scratch::record(run, &declared.settings, args.textfile.as_deref())?;
+                agent_scratch::record(
+                    run,
+                    &declared.settings,
+                    args.textfile.as_deref(),
+                    build_cache::latest().as_ref(),
+                )?;
             }
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&outcome)?);
@@ -980,6 +1009,19 @@ async fn main() -> Result<()> {
             }
             if matches!(&outcome, agent_scratch::Outcome::Ran(r) if r.summary.failed > 0) {
                 std::process::exit(1);
+            }
+        }
+
+        Commands::BuildCache {
+            action: BuildCacheAction::Report { settings, json },
+        } => {
+            let declared =
+                agent_scratch::declared(agent_scratch::settings_path(settings).as_deref())?;
+            let census = build_cache::census(&declared.settings, std::time::SystemTime::now())?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&census)?);
+            } else {
+                build_cache::print(&census);
             }
         }
 

@@ -503,6 +503,16 @@ pub struct Discovered {
 /// cargo's proof; the rest of a tree is other tools' business.
 #[must_use]
 pub fn discover(roots: &[PathBuf], depth: u32, admission: Admission) -> Discovered {
+    discover_skipping(roots, depth, admission, &[])
+}
+
+#[must_use]
+pub fn discover_skipping(
+    roots: &[PathBuf],
+    depth: u32,
+    admission: Admission,
+    skip: &[String],
+) -> Discovered {
     let mut out = Discovered::default();
     for root in roots {
         let mut stack: Vec<(PathBuf, u32)> = vec![(root.clone(), 1)];
@@ -520,7 +530,7 @@ pub fn discover(roots: &[PathBuf], depth: u32, admission: Admission) -> Discover
                     continue;
                 }
                 let name = name.to_string_lossy();
-                if SKIP_DIRS.contains(&name.as_ref()) {
+                if SKIP_DIRS.contains(&name.as_ref()) || skip.iter().any(|s| s == name.as_ref()) {
                     continue;
                 }
                 match CargoTargetDir::recognize(&entry.path(), admission) {
