@@ -55,6 +55,11 @@ pub struct Config {
     /// `GH_TOKEN`, `gh auth token`, `~/.config/github/token`.
     #[serde(default)]
     pub github_auth: GithubAuthSources,
+    /// How tend reads GitHub state that has a quota-free path: HEAD and
+    /// latest tag over `git ls-remote` (`refs: git`, the default) or over
+    /// the REST API (`refs: api`, the off variant).
+    #[serde(default)]
+    pub github_reads: crate::git_refs::GithubReadsConfig,
     /// Concurrency of the repo reconcile (`git pull`), shared by `tend
     /// daemon`, `tend reconcile` and `tend pressure`.
     #[serde(default)]
@@ -928,6 +933,7 @@ impl shikumi::TieredConfig for Config {
         Self {
             workspaces: Vec::new(),
             github_auth: GithubAuthSources(Vec::new()),
+            github_reads: crate::git_refs::GithubReadsConfig::default(),
             reconcile: ReconcileConfig { max_inflight: 1 },
             daemon: DaemonConfig {
                 interval: 300,
@@ -972,6 +978,7 @@ impl shikumi::TieredConfig for Config {
         Self {
             workspaces: Vec::new(),
             github_auth: GithubAuthSources::default(),
+            github_reads: crate::git_refs::GithubReadsConfig::default(),
             reconcile: ReconcileConfig::default(),
             daemon: DaemonConfig::default(),
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),

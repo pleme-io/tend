@@ -17,9 +17,24 @@
               "tend"
               "--ignore-rust-version"
             ];
+            harnessArgs = [
+              "git_refs::"
+              "conditional_list::"
+              "github::tests"
+              "watch::tests::"
+              "schema::"
+            ];
+          }
+          {
+            args = [
+              "--bin"
+              "tend"
+              "--ignore-rust-version"
+            ];
             harnessArgs = [ "build_cache::" ];
           }
         ];
+        tests.cargo.nativeBuildInputs = [ "git" ];
       };
       embeddedBlue =
         system: tend:

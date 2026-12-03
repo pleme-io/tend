@@ -104,6 +104,16 @@ pub async fn discover_answered(org: &str, refresh: bool) -> DiscoveryAnswer<Vec<
 /// endpoint on 404 — but every failure is classified by
 /// [`crate::reach::classify`] instead of being flattened into `anyhow`.
 async fn discover_github_repos_classified(org: &str) -> Result<Vec<String>, Denial> {
+    if crate::git_refs::installed().discovery_conditional {
+        let token = crate::gh_auth::token().map(|t| t.expose_for_header().to_owned());
+        let lister = crate::conditional_list::ConditionalLister::new(GITHUB_API, token)
+            .map_err(|e| crate::reach::classify(org, &e))?;
+        let path = crate::conditional_list::etag_path(org);
+        let mut pages = crate::conditional_list::EtagPages::load(&path);
+        let names = discover_conditional(&lister, org, &mut pages).await?;
+        let _ = pages.save(&path);
+        return Ok(names);
+    }
     // Building the client failed, so we never asked anything.
     let client = github_client().map_err(|e| crate::reach::classify(org, &e))?;
     discover_with(&client, org).await
@@ -132,6 +142,31 @@ pub(crate) async fn discover_with(
         // maps that to `Empty` rather than to a failure.
         Err(e) => Err(crate::reach::classify(org, &e)),
     }
+}
+
+/// [`discover_with`] over a [`crate::conditional_list::ConditionalLister`]:
+/// the same org-then-user fallback, each page asked with its stored ETag.
+pub(crate) async fn discover_conditional(
+    lister: &crate::conditional_list::ConditionalLister,
+    org: &str,
+    pages: &mut crate::conditional_list::EtagPages,
+) -> Result<Vec<String>, Denial> {
+    let mut cost = crate::conditional_list::ListingCost::default();
+    let listed = match lister.list("orgs", org, pages, &mut cost).await {
+        Ok(r) => r,
+        Err(todoku::TodokuError::Http { status: 404, .. }) => lister
+            .list("users", org, pages, &mut cost)
+            .await
+            .map_err(|e| crate::reach::classify(org, &e))?,
+        Err(e) => return Err(crate::reach::classify(org, &e)),
+    };
+    let mut names: Vec<String> = listed
+        .into_iter()
+        .filter(|r| !r.archived)
+        .map(|r| r.name)
+        .collect();
+    names.sort();
+    Ok(names)
 }
 
 /// Non-archived repo names, sorted. Shared by both endpoint arms so the

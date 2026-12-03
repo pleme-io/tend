@@ -472,6 +472,19 @@ pub async fn run_watch_cycle(
     for fw in &watch_cfg.file_watches {
         let cache_key = format!("{}/{}/{}", fw.org, fw.repo, fw.path);
 
+        let repo_head = if github.refs_are_free() {
+            github.get_repo_head(&fw.org, &fw.repo).await.ok()
+        } else {
+            None
+        };
+        if let Some(h) = &repo_head {
+            if state.file_shas.contains_key(&cache_key)
+                && state.file_heads.get(&cache_key) == Some(h)
+            {
+                continue;
+            }
+        }
+
         let (new_sha, _size, download_url) =
             match github.get_file_sha(&fw.org, &fw.repo, &fw.path).await {
                 Ok(result) => result,
@@ -487,6 +500,9 @@ pub async fn run_watch_cycle(
         let cached_sha = state.file_shas.get(&cache_key).cloned();
 
         if cached_sha.as_deref() == Some(&new_sha) {
+            if let Some(h) = repo_head {
+                state.file_heads.insert(cache_key, h);
+            }
             // No change
             continue;
         }
@@ -630,6 +646,9 @@ pub async fn run_watch_cycle(
         }
 
         // Update cache
+        if let Some(h) = repo_head {
+            state.file_heads.insert(cache_key.clone(), h);
+        }
         state.file_shas.insert(cache_key, new_sha);
     }
 
@@ -2321,6 +2340,8 @@ mod tests {
         languages: BTreeMap<String, Option<String>>,
         /// File SHA responses keyed by "org/repo/path"
         file_shas: BTreeMap<String, (String, u64, String)>,
+        free_refs: bool,
+        file_sha_calls: std::sync::atomic::AtomicUsize,
     }
 
     impl MockGitHub {
@@ -2330,6 +2351,8 @@ mod tests {
                 tags: BTreeMap::new(),
                 languages: BTreeMap::new(),
                 file_shas: BTreeMap::new(),
+                free_refs: false,
+                file_sha_calls: std::sync::atomic::AtomicUsize::new(0),
             }
         }
     }
@@ -2361,11 +2384,17 @@ mod tests {
             repo: &str,
             path: &str,
         ) -> anyhow::Result<(String, u64, String)> {
+            self.file_sha_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let key = format!("{org}/{repo}/{path}");
             self.file_shas
                 .get(&key)
                 .cloned()
                 .ok_or_else(|| anyhow::anyhow!("file not found: {key}"))
+        }
+
+        fn refs_are_free(&self) -> bool {
+            self.free_refs
         }
     }
 
@@ -2542,6 +2571,7 @@ repo = "repo-a"
             tags,
             languages,
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
         let cache = MockCache {
             state: Mutex::new(WatchState::default()),
@@ -2617,6 +2647,7 @@ repo = "repo-a"
             tags,
             languages: BTreeMap::new(),
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
 
         let mut initial_state = WatchState::default();
@@ -2739,6 +2770,7 @@ repo = "repo-a"
             tags,
             languages: BTreeMap::new(),
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
 
         let mut initial = WatchState::default();
@@ -2840,6 +2872,7 @@ repo = "repo-a"
             tags,
             languages: BTreeMap::new(),
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
 
         // Pre-populate cache with the same tag
@@ -2894,6 +2927,7 @@ repo = "repo-a"
             tags,
             languages: BTreeMap::new(),
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
 
         // Cache has old HEAD
@@ -2957,6 +2991,7 @@ repo = "repo-a"
             tags,
             languages: BTreeMap::new(),
             file_shas: BTreeMap::new(),
+            ..MockGitHub::new()
         };
 
         let mut initial = WatchState::default();
@@ -3331,6 +3366,97 @@ file_watches:
 
         assert_eq!(summary.file_changes, 0);
         assert_eq!(summary.errors, 0);
+    }
+
+    #[tokio::test]
+    async fn a_file_watch_whose_repo_head_has_not_moved_asks_the_contents_api_once() {
+        use crate::config::FileWatch;
+
+        let mut ws = make_test_workspace("fw-head-gate", None);
+        ws.extra_repos = vec![];
+        ws.watch.as_mut().unwrap().file_watches = vec![FileWatch {
+            name: "spec".to_string(),
+            org: "org".to_string(),
+            repo: "repo".to_string(),
+            path: "api.yaml".to_string(),
+            download_to: None,
+            post_hooks: vec![],
+        }];
+
+        let mut github = MockGitHub::new();
+        github.free_refs = true;
+        github.heads.insert("repo".to_string(), "head1".to_string());
+        github.file_shas.insert(
+            "org/repo/api.yaml".to_string(),
+            ("blob1".to_string(), 1, "https://example.com/a".to_string()),
+        );
+        let cache = MockCache {
+            state: Mutex::new(WatchState::default()),
+        };
+        let appender = MockAppender::new();
+        let audit = test_audit();
+        for _ in 0..3 {
+            let summary =
+                run_watch_cycle(&ws, true, &github, &cache, &appender, &MockGitOps, &audit)
+                    .await
+                    .unwrap();
+            assert_eq!(summary.errors, 0);
+        }
+        assert_eq!(
+            github
+                .file_sha_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+
+        github.heads.insert("repo".to_string(), "head2".to_string());
+        run_watch_cycle(&ws, true, &github, &cache, &appender, &MockGitOps, &audit)
+            .await
+            .unwrap();
+        assert_eq!(
+            github
+                .file_sha_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn a_file_watch_over_api_refs_reads_the_blob_every_cycle() {
+        use crate::config::FileWatch;
+
+        let mut ws = make_test_workspace("fw-head-gate-api", None);
+        ws.extra_repos = vec![];
+        ws.watch.as_mut().unwrap().file_watches = vec![FileWatch {
+            name: "spec".to_string(),
+            org: "org".to_string(),
+            repo: "repo".to_string(),
+            path: "api.yaml".to_string(),
+            download_to: None,
+            post_hooks: vec![],
+        }];
+        let mut github = MockGitHub::new();
+        github.heads.insert("repo".to_string(), "head1".to_string());
+        github.file_shas.insert(
+            "org/repo/api.yaml".to_string(),
+            ("blob1".to_string(), 1, "https://example.com/a".to_string()),
+        );
+        let cache = MockCache {
+            state: Mutex::new(WatchState::default()),
+        };
+        let appender = MockAppender::new();
+        let audit = test_audit();
+        for _ in 0..2 {
+            run_watch_cycle(&ws, true, &github, &cache, &appender, &MockGitOps, &audit)
+                .await
+                .unwrap();
+        }
+        assert_eq!(
+            github
+                .file_sha_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
+            2
+        );
     }
 
     #[tokio::test]

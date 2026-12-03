@@ -211,6 +211,7 @@ impl ConfigLoader {
     pub(crate) fn load_resolved(&self) -> Result<ProgressiveResolution<Config>> {
         let resolved = self.resolve()?;
         crate::gh_auth::install(&resolved.value().github_auth.0);
+        crate::git_refs::install(&resolved.value().github_reads);
         Ok(resolved)
     }
 }

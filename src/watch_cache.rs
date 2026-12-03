@@ -16,6 +16,11 @@ pub struct WatchState {
     /// Cached file blob SHAs for file watches. Key: "org/repo/path" → SHA.
     #[serde(default)]
     pub file_shas: BTreeMap<String, String>,
+    /// The repository HEAD each file watch's blob SHA was read at. Key:
+    /// "org/repo/path". A HEAD that has not moved means the blob has not
+    /// either, so the contents API is not asked again.
+    #[serde(default)]
+    pub file_heads: BTreeMap<String, String>,
     /// Cached upstream state for flake input watches. Key: watch name.
     #[serde(default)]
     pub flake_inputs: BTreeMap<String, FlakeInputCacheEntry>,

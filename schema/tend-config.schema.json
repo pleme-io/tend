@@ -1060,6 +1060,34 @@
       ],
       "description": "A numeric GitHub id (App id, installation id), given inline or read from a\nsecret source.\n\nWhy not a bare `u64`: the fleet already stores these next to the key they\nbelong to — the nix `github-runners` module takes `appIdSecret` and\n`installationIdSecret` as sops secrets — so a `u64`-only field would force\nevery such consumer to template the number into config by hand. An id is\nnot secret, so the inline number stays the first, plainest form; the\nsource form only means \"read it from where it already lives\"."
     },
+    "GithubReadsConfig": {
+      "description": "The `github_reads:` block: how tend reads GitHub state that has a\nquota-free path.",
+      "properties": {
+        "discovery_conditional": {
+          "default": true,
+          "description": "Org repository discovery (which has no git path) sends each page\nwith `If-None-Match`, so an unchanged page answers `304` and spends\nno quota. `false` lists every page unconditionally, the off variant.",
+          "type": "boolean"
+        },
+        "git_base": {
+          "default": "https://github.com",
+          "description": "The git remote base a ref read is sent to: `<base>/<org>/<repo>.git`.",
+          "type": "string"
+        },
+        "ls_remote_timeout_secs": {
+          "default": 60,
+          "description": "Seconds one `git ls-remote` may run before the read is a failure.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "refs": {
+          "$ref": "#/$defs/RefSource",
+          "default": "git",
+          "description": "Where HEAD and latest-tag reads go (watch, flake input watches,\nthe head cache, file-watch change gating). `git` (default) spends\nno REST quota; `api` is the REST path, kept as the off variant."
+        }
+      },
+      "type": "object"
+    },
     "HostHealthConfig": {
       "description": "Host-level (not per-workspace) resource-hygiene knobs read by\n`tend status` -- see `src/host_health.rs`. Absent from a config file\nentirely, or with any field omitted, falls back to the defaults below.",
       "properties": {
@@ -1357,6 +1385,21 @@
         }
       },
       "type": "object"
+    },
+    "RefSource": {
+      "description": "Where tend reads a repository's HEAD and latest tag from.",
+      "oneOf": [
+        {
+          "const": "git",
+          "description": "`git ls-remote` against the forge: no REST quota spent.",
+          "type": "string"
+        },
+        {
+          "const": "api",
+          "description": "The GitHub REST API: three requests per repository per read.",
+          "type": "string"
+        }
+      ]
     },
     "RepoReleaseConfig": {
       "description": "Per-repo overrides. Every override optional.",
@@ -2250,6 +2293,16 @@
         }
       ],
       "description": "Where tend's GitHub credential comes from: an ordered list of\nsources, the first that yields a token wins. Every GitHub caller in\ntend (discovery, clone, REST, nix `access-tokens`) resolves through\nthis one list. Default: `TEND_GITHUB_TOKEN`, `GITHUB_TOKEN`,\n`GH_TOKEN`, `gh auth token`, `~/.config/github/token`."
+    },
+    "github_reads": {
+      "$ref": "#/$defs/GithubReadsConfig",
+      "default": {
+        "discovery_conditional": true,
+        "git_base": "https://github.com",
+        "ls_remote_timeout_secs": 60,
+        "refs": "git"
+      },
+      "description": "How tend reads GitHub state that has a quota-free path: HEAD and\nlatest tag over `git ls-remote` (`refs: git`, the default) or over\nthe REST API (`refs: api`, the off variant)."
     },
     "host_health": {
       "$ref": "#/$defs/HostHealthConfig",
