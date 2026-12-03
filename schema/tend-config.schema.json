@@ -516,7 +516,10 @@
               "branch": "main",
               "cadence_minutes": 360,
               "command": [
-                "repo-forge",
+                "nix",
+                "run",
+                ".#default",
+                "--",
                 "check",
                 "--catalog",
                 "repos.lisp",
@@ -2111,7 +2114,10 @@
             "branch": "main",
             "cadence_minutes": 360,
             "command": [
-              "repo-forge",
+              "nix",
+              "run",
+              ".#default",
+              "--",
               "check",
               "--catalog",
               "repos.lisp",

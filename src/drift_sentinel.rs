@@ -149,7 +149,16 @@ pub fn default_checks() -> BTreeMap<String, DriftCheck> {
             ..command_check(
                 "repo",
                 "pleme-io/repo-forge",
-                &["repo-forge", "check", "--catalog", "repos.lisp", "--json"],
+                &[
+                    "nix",
+                    "run",
+                    ".#default",
+                    "--",
+                    "check",
+                    "--catalog",
+                    "repos.lisp",
+                    "--json",
+                ],
                 &[&at("repo-forge")],
                 360,
             )
@@ -1560,6 +1569,17 @@ mod tests {
             .checks
             .values()
             .all(|c| c.refusal().is_none()));
+    }
+
+    #[test]
+    fn the_repo_check_reads_the_catalog_with_the_repo_forge_built_from_the_same_checkout() {
+        let repo = &default_checks()["repo"];
+        assert_eq!(repo.dirs, vec!["~/code/github/pleme-io/repo-forge".to_owned()]);
+        assert_eq!(&repo.command[..4], &["nix", "run", ".#default", "--"]);
+        assert_eq!(
+            &repo.command[4..],
+            &["check", "--catalog", "repos.lisp", "--json"]
+        );
     }
 
     #[test]
