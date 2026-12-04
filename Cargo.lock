@@ -402,7 +402,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-bidama"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blue-lang-waku",
 ]
@@ -410,7 +410,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-check"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blue-lang-syntax",
  "tatara-lisp",
@@ -419,7 +419,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-fmt"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blue-lang-syntax",
  "tatara-lisp",
@@ -429,7 +429,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-host"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blue-lang-host-macros",
  "blue-lang-pkg",
@@ -446,7 +446,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-host-macros"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -456,7 +456,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-mondou"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blake3",
  "blue-lang-check",
@@ -472,7 +472,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-pkg"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blake3",
  "blue-lang-bidama",
@@ -493,7 +493,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-proc"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blake3",
  "blue-lang-waku",
@@ -507,7 +507,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-runtime"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "bao",
  "blake3",
@@ -539,7 +539,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-saturate"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "egg",
  "tatara-lisp",
@@ -548,7 +548,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-syntax"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "tatara-lisp",
 ]
@@ -556,7 +556,7 @@ dependencies = [
 [[package]]
 name = "blue-lang-waku"
 version = "0.0.192"
-source = "git+https://github.com/pleme-io/blue#360315a7e9c4fa892d52ef346b7aaeab2aa21776"
+source = "git+https://github.com/pleme-io/blue#a41b430c2d0a436640da0576c67867cfbf50aaad"
 dependencies = [
  "blue-lang-syntax",
  "serde",
@@ -565,9 +565,9 @@ dependencies = [
 
 [[package]]
 name = "brotli"
-version = "9.1.3"
+version = "9.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9071f285ed78f04f37d675abaaef5de7689e2f30a216c8dc6795465d81910a13"
+checksum = "8aa80dae1bf2461007e6b64308edc7c59b1aca84e5b0fc59dc0a22606d897a86"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -576,9 +576,9 @@ dependencies = [
 
 [[package]]
 name = "brotli-decompressor"
-version = "6.4.1"
+version = "6.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "50986a054f56ca3e15382f3c09abee2bf494c00311b238daae118a06bc1c15f1"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
 dependencies = [
  "alloc-no-stdlib",
  "alloc-stdlib",
@@ -613,9 +613,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.12.0"
+version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
+checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -1338,9 +1338,9 @@ dependencies = [
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.16"
+version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
+checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
 name = "fixedbitset"
@@ -2257,7 +2257,7 @@ dependencies = [
 [[package]]
 name = "kanshou"
 version = "0.1.11"
-source = "git+https://github.com/pleme-io/kanshou#9727507e58a46d0a2341fd7eca25b67075a257f7"
+source = "git+https://github.com/pleme-io/kanshou#fa187a6341f7938eff7abd11ba25afb83300a113"
 dependencies = [
  "kanshou-derive",
  "okiba 0.2.1",
@@ -2271,7 +2271,7 @@ dependencies = [
 [[package]]
 name = "kanshou-derive"
 version = "0.1.11"
-source = "git+https://github.com/pleme-io/kanshou#9727507e58a46d0a2341fd7eca25b67075a257f7"
+source = "git+https://github.com/pleme-io/kanshou#fa187a6341f7938eff7abd11ba25afb83300a113"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2767,7 +2767,7 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 [[package]]
 name = "opencode-zen"
 version = "0.1.4"
-source = "git+https://github.com/pleme-io/opencode-zen#1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8"
+source = "git+https://github.com/pleme-io/opencode-zen#d42aca85a45a1c8c9e05a61695f159af1e557e66"
 dependencies = [
  "reqwest",
  "serde",
@@ -2987,7 +2987,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pleme-tend"
-version = "0.3.50"
+version = "0.3.51"
 dependencies = [
  "anyhow",
  "async-nats",
@@ -3218,7 +3218,7 @@ dependencies = [
  "pin-project-lite",
  "quinn-proto",
  "quinn-udp",
- "rustc-hash 2.1.3",
+ "rustc-hash 2.1.4",
  "rustls",
  "socket2",
  "thiserror 2.0.21",
@@ -3239,7 +3239,7 @@ dependencies = [
  "rand 0.10.4",
  "rand_pcg",
  "ring",
- "rustc-hash 2.1.3",
+ "rustc-hash 2.1.4",
  "rustls",
  "rustls-pki-types",
  "slab",
@@ -3610,9 +3610,9 @@ checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.3"
+version = "2.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
 
 [[package]]
 name = "rustc_version"
@@ -3651,9 +3651,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.47"
+version = "0.23.48"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ac0e747c10d93d873fd4c50b26ef47ad92d1bfb48f6922003bb514070f6e88c"
+checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "log",
  "once_cell",
@@ -3757,7 +3757,7 @@ dependencies = [
 [[package]]
 name = "samba"
 version = "0.1.7"
-source = "git+https://github.com/pleme-io/samba#07a30c0a76aa974e59b1c1da8da7c617b84d5a42"
+source = "git+https://github.com/pleme-io/samba#1a04d68d0b3978b15ce96c2dc394ba31d0cb289e"
 dependencies = [
  "async-nats",
  "async-trait",
@@ -4104,7 +4104,7 @@ dependencies = [
 [[package]]
 name = "shigoto-budget"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "serde",
  "shigoto-types",
@@ -4114,7 +4114,7 @@ dependencies = [
 [[package]]
 name = "shigoto-dag"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "petgraph",
  "serde",
@@ -4125,7 +4125,7 @@ dependencies = [
 [[package]]
 name = "shigoto-emit"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "async-trait",
  "serde",
@@ -4137,7 +4137,7 @@ dependencies = [
 [[package]]
 name = "shigoto-gate"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "shigoto-dag",
  "shigoto-types",
@@ -4146,7 +4146,7 @@ dependencies = [
 [[package]]
 name = "shigoto-retry"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "serde",
  "shigoto-types",
@@ -4155,7 +4155,7 @@ dependencies = [
 [[package]]
 name = "shigoto-scheduler"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4176,7 +4176,7 @@ dependencies = [
 [[package]]
 name = "shigoto-types"
 version = "0.1.19"
-source = "git+https://github.com/pleme-io/shigoto#04fc9e94c398593a9469c91164e0c1b2c683b50a"
+source = "git+https://github.com/pleme-io/shigoto#c55cfacceb0107ff7d9e010f54d7a87f3155af7d"
 dependencies = [
  "async-trait",
  "blake3",
@@ -4645,7 +4645,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "todoku"
 version = "0.1.11"
-source = "git+https://github.com/pleme-io/todoku#91df3dfb6393ef99a5a001432254995925392a42"
+source = "git+https://github.com/pleme-io/todoku#b2174e06d616bded10ce8c0bf1ff06a554c8791f"
 dependencies = [
  "async-trait",
  "handan",
@@ -4933,7 +4933,7 @@ dependencies = [
 [[package]]
 name = "tsunagu"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/tsunagu#43907f5a6e432cb8ab2be0934aa8ec66b818ed43"
+source = "git+https://github.com/pleme-io/tsunagu#97cc92af9863d16091a8d0f65c904d812b1163bc"
 dependencies = [
  "dirs",
  "okiba 0.3.2",

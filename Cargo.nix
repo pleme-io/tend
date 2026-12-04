@@ -119,7 +119,7 @@ rec {
         dependencies = [
           {
             name = "crypto-common";
-            packageId = "crypto-common";
+            packageId = "crypto-common 0.1.7";
           }
           {
             name = "generic-array";
@@ -314,9 +314,9 @@ rec {
       };
       "android_system_properties" = rec {
         crateName = "android_system_properties";
-        version = "0.1.6";
+        version = "0.1.7";
         edition = "2018";
-        sha256 = "1g3z4ga15a9022vbgi31qqyb7pgk23saq7xfarn6yslpr54ic8mf";
+        sha256 = "03sdp7zl3i4v00mrqk6k6h64vahc30iivvrwknwg87qchs5xsk90";
         authors = [
           "Nicolas Silva <nical@fastmail.com>"
         ];
@@ -324,6 +324,7 @@ rec {
           {
             name = "libc";
             packageId = "libc";
+            target = { target, features }: ("android" == target."os" or null);
           }
         ];
 
@@ -360,9 +361,9 @@ rec {
       };
       "anstream" = rec {
         crateName = "anstream";
-        version = "1.0.0";
+        version = "1.0.1";
         edition = "2021";
-        sha256 = "13d2bj0xfg012s4rmq44zc8zgy1q8k9yp7yhvfnarscnmwpj2jl2";
+        sha256 = "1sw8y7arvc7fhn770i2b1x53pkp25y50gwayl7h135k2jk79gh45";
         dependencies = [
           {
             name = "anstyle";
@@ -405,9 +406,9 @@ rec {
       };
       "anstyle" = rec {
         crateName = "anstyle";
-        version = "1.0.14";
+        version = "1.0.15";
         edition = "2021";
-        sha256 = "0030szmgj51fxkic1hpakxxgappxzwm6m154a3gfml83lq63l2wl";
+        sha256 = "1mxkpqqgz4ww5222pnsjlai5l3grq8jz87z5fdwfyarm9cs9wykc";
         features = {
           "default" = [ "std" ];
         };
@@ -415,9 +416,9 @@ rec {
       };
       "anstyle-parse" = rec {
         crateName = "anstyle-parse";
-        version = "1.0.0";
+        version = "1.0.1";
         edition = "2021";
-        sha256 = "03hkv2690s0crssbnmfkr76kw1k7ah2i6s5amdy9yca2n8w7zkjj";
+        sha256 = "1h8d9p3zc6f1g9qzlx3nycn27ml1riag87fwgap4m2qqs8iilmx0";
         libName = "anstyle_parse";
         dependencies = [
           {
@@ -435,14 +436,14 @@ rec {
       };
       "anstyle-query" = rec {
         crateName = "anstyle-query";
-        version = "1.1.5";
+        version = "1.1.6";
         edition = "2021";
-        sha256 = "1p6shfpnbghs6jsa0vnqd8bb8gd7pjd0jr7w0j8jikakzmr8zi20";
+        sha256 = "0zxaxk176y1nhqgpdlinrpmr1s05jq33pcs7qiwciagz0nfwz9bn";
         libName = "anstyle_query";
         dependencies = [
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.101.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_System_Console" "Win32_Foundation" ];
           }
@@ -451,9 +452,9 @@ rec {
       };
       "anstyle-wincon" = rec {
         crateName = "anstyle-wincon";
-        version = "3.0.11";
+        version = "3.0.12";
         edition = "2021";
-        sha256 = "0zblannm70sk3xny337mz7c6d8q8i24vhbqi42ld8v7q1wjnl7i9";
+        sha256 = "08a2hgf1c3xlj2lrs0lyjrnfgwcgml1dmm497n1fyk6qnb0h0b9c";
         libName = "anstyle_wincon";
         dependencies = [
           {
@@ -467,7 +468,7 @@ rec {
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.101.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_System_Console" "Win32_Foundation" ];
           }
@@ -1058,9 +1059,9 @@ rec {
       };
       "backon" = rec {
         crateName = "backon";
-        version = "1.6.0";
+        version = "1.7.0";
         edition = "2024";
-        sha256 = "1vzphngmym91xh29x7px6vw1xgcv5vjzw86b9zy6ddkm329hxyyg";
+        sha256 = "0pad56czmlgz91aj2fvkbhi2sgkvg6mdspxjxg7b8hz254rvylda";
         dependencies = [
           {
             name = "fastrand";
@@ -1071,27 +1072,27 @@ rec {
             name = "gloo-timers";
             packageId = "gloo-timers";
             optional = true;
-            target = { target, features }: ("wasm32" == target."arch" or null);
+            target = { target, features }: (builtins.elem "wasm" target."family");
           }
           {
             name = "tokio";
             packageId = "tokio";
             optional = true;
-            target = { target, features }: (!("wasm32" == target."arch" or null));
+            target = { target, features }: (!(builtins.elem "wasm" target."family"));
           }
         ];
         devDependencies = [
           {
             name = "tokio";
             packageId = "tokio";
-            target = { target, features }: (!("wasm32" == target."arch" or null));
+            target = { target, features }: (!(builtins.elem "wasm" target."family"));
             features = [ "time" "rt" "macros" "sync" "rt-multi-thread" ];
           }
           {
             name = "tokio";
             packageId = "tokio";
             usesDefaultFeatures = false;
-            target = { target, features }: ("wasm32" == target."arch" or null);
+            target = { target, features }: (builtins.elem "wasm" target."family");
             features = [ "macros" "rt" "sync" ];
           }
         ];
@@ -1104,6 +1105,7 @@ rec {
           "gloo-timers" = [ "dep:gloo-timers" ];
           "gloo-timers-sleep" = [ "gloo-timers/futures" ];
           "std" = [ "fastrand/std" ];
+          "std-blocking-sleep" = [ "fastrand/std" ];
           "tokio" = [ "dep:tokio" ];
           "tokio-sleep" = [ "tokio/time" ];
         };
@@ -1234,7 +1236,7 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "pure" "std" ];
       };
-      "block-buffer" = rec {
+      "block-buffer 0.10.4" = rec {
         crateName = "block-buffer";
         version = "0.10.4";
         edition = "2018";
@@ -1251,6 +1253,25 @@ rec {
         ];
 
       };
+      "block-buffer 0.12.1" = rec {
+        crateName = "block-buffer";
+        version = "0.12.1";
+        edition = "2024";
+        sha256 = "1ak0cvmxz3yifqmzv6aba9606brsz7d5g3piv5xdcvjsx7dwgxnj";
+        libName = "block_buffer";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "hybrid-array";
+            packageId = "hybrid-array";
+          }
+        ];
+        features = {
+          "zeroize" = [ "dep:zeroize" ];
+        };
+      };
       "blue-lang-bidama" = rec {
         crateName = "blue-lang-bidama";
         version = "0.0.192";
@@ -1258,8 +1279,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_bidama";
         authors = [
@@ -1280,8 +1301,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_check";
         authors = [
@@ -1306,8 +1327,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_fmt";
         authors = [
@@ -1336,8 +1357,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_host";
         authors = [
@@ -1402,8 +1423,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         procMacro = true;
         libName = "blue_lang_host_macros";
@@ -1434,8 +1455,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_mondou";
         authors = [
@@ -1499,8 +1520,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_pkg";
         authors = [
@@ -1567,6 +1588,12 @@ rec {
             packageId = "thiserror 2.0.21";
           }
         ];
+        buildDependencies = [
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+          }
+        ];
         features = {
         };
         resolvedDefaultFeatures = [ "embedded" ];
@@ -1578,8 +1605,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_proc";
         authors = [
@@ -1636,8 +1663,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_runtime";
         authors = [
@@ -1687,9 +1714,9 @@ rec {
           }
           {
             name = "ed25519-dalek";
-            packageId = "ed25519-dalek";
+            packageId = "ed25519-dalek 3.0.0";
             usesDefaultFeatures = false;
-            features = [ "std" "fast" "zeroize" ];
+            features = [ "fast" "zeroize" ];
           }
           {
             name = "hmac";
@@ -1738,7 +1765,7 @@ rec {
           }
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
             features = [ "std" ];
           }
@@ -1781,8 +1808,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_saturate";
         authors = [
@@ -1807,8 +1834,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_syntax";
         authors = [
@@ -1829,8 +1856,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/blue";
-          rev = "c161341703a92b49356125ab350628ae63f5e3e1";
-          sha256 = "0n21na4bwvzvwhxmkwgmp9myl4qwsqdmgsjikv465jsp9lkkhlqc";
+          rev = "360315a7e9c4fa892d52ef346b7aaeab2aa21776";
+          sha256 = "0swbr4z0wxwiz87hl27na2da55vvf6b23b7jpf38nmzdxs46friz";
         };
         libName = "blue_lang_waku";
         authors = [
@@ -2260,7 +2287,7 @@ rec {
         dependencies = [
           {
             name = "crypto-common";
-            packageId = "crypto-common";
+            packageId = "crypto-common 0.1.7";
           }
           {
             name = "inout";
@@ -2421,9 +2448,9 @@ rec {
       };
       "colorchoice" = rec {
         crateName = "colorchoice";
-        version = "1.0.5";
+        version = "1.0.6";
         edition = "2021";
-        sha256 = "0w75k89hw39p0mnnhlrwr23q50rza1yjki44qvh2mgrnj065a1qx";
+        sha256 = "13inlk6l128nw8r0426fhhqjdg88vjcq53y0z9p5pj1lhjai2zwg";
 
       };
       "colored" = rec {
@@ -2971,7 +2998,7 @@ rec {
           "serde" = [ "dep:serde" ];
         };
       };
-      "crypto-common" = rec {
+      "crypto-common 0.1.7" = rec {
         crateName = "crypto-common";
         version = "0.1.7";
         edition = "2018";
@@ -2997,7 +3024,28 @@ rec {
         };
         resolvedDefaultFeatures = [ "std" ];
       };
-      "curve25519-dalek" = rec {
+      "crypto-common 0.2.2" = rec {
+        crateName = "crypto-common";
+        version = "0.2.2";
+        edition = "2024";
+        sha256 = "0lql5wjlrjkd3r0w32rwbgqfmgg84ms3h65ldnlckmkc3nb4qvnf";
+        libName = "crypto_common";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "hybrid-array";
+            packageId = "hybrid-array";
+          }
+        ];
+        features = {
+          "getrandom" = [ "rand_core" "dep:getrandom" ];
+          "rand_core" = [ "dep:rand_core" ];
+          "zeroize" = [ "hybrid-array/zeroize" ];
+        };
+      };
+      "curve25519-dalek 4.1.3" = rec {
         crateName = "curve25519-dalek";
         version = "4.1.3";
         edition = "2021";
@@ -3024,25 +3072,19 @@ rec {
           }
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             optional = true;
             usesDefaultFeatures = false;
           }
           {
             name = "fiat-crypto";
-            packageId = "fiat-crypto";
+            packageId = "fiat-crypto 0.2.9";
             usesDefaultFeatures = false;
             target = { target, features }: ("fiat" == target."curve25519_dalek_backend" or null);
           }
           {
             name = "subtle";
             packageId = "subtle";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "zeroize";
-            packageId = "zeroize";
-            optional = true;
             usesDefaultFeatures = false;
           }
         ];
@@ -3063,7 +3105,77 @@ rec {
           "serde" = [ "dep:serde" ];
           "zeroize" = [ "dep:zeroize" ];
         };
-        resolvedDefaultFeatures = [ "alloc" "digest" "precomputed-tables" "zeroize" ];
+        resolvedDefaultFeatures = [ "digest" ];
+      };
+      "curve25519-dalek 5.1.0" = rec {
+        crateName = "curve25519-dalek";
+        version = "5.1.0";
+        edition = "2024";
+        sha256 = "0vsizwph4h6ysh5w5fkz064syiqm9yfymx8cmijys9knkddamhcl";
+        libName = "curve25519_dalek";
+        authors = [
+          "Isis Lovecruft <isis@patternsinthevoid.net>"
+          "Henry de Valence <hdevalence@hdevalence.ca>"
+        ];
+        dependencies = [
+          {
+            name = "cfg-if";
+            packageId = "cfg-if";
+          }
+          {
+            name = "cpufeatures";
+            packageId = "cpufeatures 0.3.1";
+            target = { target, features }: ("x86_64" == target."arch" or null);
+          }
+          {
+            name = "curve25519-dalek-derive";
+            packageId = "curve25519-dalek-derive";
+            target = { target, features }: ((!("fiat" == target."curve25519_dalek_backend" or null)) && (!("serial" == target."curve25519_dalek_backend" or null)) && ("x86_64" == target."arch" or null));
+          }
+          {
+            name = "digest";
+            packageId = "digest 0.11.3";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "block-api" ];
+          }
+          {
+            name = "fiat-crypto";
+            packageId = "fiat-crypto 0.3.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("fiat" == target."curve25519_dalek_backend" or null);
+          }
+          {
+            name = "subtle";
+            packageId = "subtle";
+            usesDefaultFeatures = false;
+            features = [ "const-generics" ];
+          }
+          {
+            name = "zeroize";
+            packageId = "zeroize";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "rustc_version";
+            packageId = "rustc_version";
+          }
+        ];
+        features = {
+          "alloc" = [ "zeroize?/alloc" ];
+          "default" = [ "alloc" "precomputed-tables" "zeroize" ];
+          "digest" = [ "dep:digest" ];
+          "ff" = [ "dep:ff" ];
+          "group" = [ "dep:group" "rand_core" ];
+          "lizard" = [ "digest" ];
+          "rand_core" = [ "dep:rand_core" "digest/rand_core" ];
+          "serde" = [ "dep:serde" ];
+          "zeroize" = [ "dep:zeroize" ];
+        };
+        resolvedDefaultFeatures = [ "digest" "precomputed-tables" "zeroize" ];
       };
       "curve25519-dalek-derive" = rec {
         crateName = "curve25519-dalek-derive";
@@ -3360,7 +3472,7 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "from" ];
       };
-      "digest" = rec {
+      "digest 0.10.7" = rec {
         crateName = "digest";
         version = "0.10.7";
         edition = "2018";
@@ -3371,12 +3483,12 @@ rec {
         dependencies = [
           {
             name = "block-buffer";
-            packageId = "block-buffer";
+            packageId = "block-buffer 0.10.4";
             optional = true;
           }
           {
             name = "crypto-common";
-            packageId = "crypto-common";
+            packageId = "crypto-common 0.1.7";
           }
           {
             name = "subtle";
@@ -3399,6 +3511,39 @@ rec {
           "subtle" = [ "dep:subtle" ];
         };
         resolvedDefaultFeatures = [ "alloc" "block-buffer" "core-api" "default" "mac" "std" "subtle" ];
+      };
+      "digest 0.11.3" = rec {
+        crateName = "digest";
+        version = "0.11.3";
+        edition = "2024";
+        sha256 = "1hnmhd4rkybr11292w42pz9ppzx1h49glrhqg107k4s1b2xnvpgi";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "block-buffer";
+            packageId = "block-buffer 0.12.1";
+            optional = true;
+          }
+          {
+            name = "crypto-common";
+            packageId = "crypto-common 0.2.2";
+            rename = "common";
+          }
+        ];
+        features = {
+          "blobby" = [ "dep:blobby" ];
+          "block-api" = [ "dep:block-buffer" ];
+          "default" = [ "block-api" ];
+          "dev" = [ "blobby" ];
+          "getrandom" = [ "common/getrandom" "rand_core" ];
+          "mac" = [ "dep:ctutils" ];
+          "oid" = [ "dep:const-oid" ];
+          "rand_core" = [ "common/rand_core" ];
+          "zeroize" = [ "dep:zeroize" "block-buffer?/zeroize" ];
+        };
+        resolvedDefaultFeatures = [ "block-api" "default" ];
       };
       "dirs" = rec {
         crateName = "dirs";
@@ -3519,7 +3664,7 @@ rec {
         ];
 
       };
-      "ed25519" = rec {
+      "ed25519 2.2.3" = rec {
         crateName = "ed25519";
         version = "2.2.3";
         edition = "2021";
@@ -3529,13 +3674,8 @@ rec {
         ];
         dependencies = [
           {
-            name = "pkcs8";
-            packageId = "pkcs8";
-            optional = true;
-          }
-          {
             name = "signature";
-            packageId = "signature";
+            packageId = "signature 2.2.0";
             usesDefaultFeatures = false;
           }
         ];
@@ -3549,9 +3689,33 @@ rec {
           "std" = [ "pkcs8?/std" "signature/std" ];
           "zeroize" = [ "dep:zeroize" ];
         };
-        resolvedDefaultFeatures = [ "alloc" "std" ];
       };
-      "ed25519-dalek" = rec {
+      "ed25519 3.0.0" = rec {
+        crateName = "ed25519";
+        version = "3.0.0";
+        edition = "2024";
+        sha256 = "02lqd21jz8l6g8iwcf2zd8s205nqw8nphkdbhfghglbkdhpg7z19";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "signature";
+            packageId = "signature 3.0.0";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "alloc" = [ "pkcs8?/alloc" "signature/alloc" ];
+          "default" = [ "alloc" ];
+          "pem" = [ "alloc" "pkcs8/pem" ];
+          "pkcs8" = [ "dep:pkcs8" ];
+          "serde" = [ "dep:serdect" ];
+          "zerocopy" = [ "dep:zerocopy" ];
+          "zeroize" = [ "dep:zeroize" ];
+        };
+      };
+      "ed25519-dalek 2.2.0" = rec {
         crateName = "ed25519-dalek";
         version = "2.2.0";
         edition = "2021";
@@ -3565,29 +3729,23 @@ rec {
         dependencies = [
           {
             name = "curve25519-dalek";
-            packageId = "curve25519-dalek";
+            packageId = "curve25519-dalek 4.1.3";
             usesDefaultFeatures = false;
             features = [ "digest" ];
           }
           {
             name = "ed25519";
-            packageId = "ed25519";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            optional = true;
+            packageId = "ed25519 2.2.3";
             usesDefaultFeatures = false;
           }
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
           }
           {
             name = "signature";
-            packageId = "signature";
+            packageId = "signature 2.2.0";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -3596,24 +3754,13 @@ rec {
             packageId = "subtle";
             usesDefaultFeatures = false;
           }
-          {
-            name = "zeroize";
-            packageId = "zeroize";
-            optional = true;
-            usesDefaultFeatures = false;
-          }
         ];
         devDependencies = [
           {
             name = "curve25519-dalek";
-            packageId = "curve25519-dalek";
+            packageId = "curve25519-dalek 4.1.3";
             usesDefaultFeatures = false;
             features = [ "digest" "rand_core" ];
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
           }
         ];
         features = {
@@ -3633,7 +3780,72 @@ rec {
           "std" = [ "alloc" "ed25519/std" "serde?/std" "sha2/std" ];
           "zeroize" = [ "dep:zeroize" "curve25519-dalek/zeroize" ];
         };
-        resolvedDefaultFeatures = [ "alloc" "digest" "fast" "signature" "std" "zeroize" ];
+        resolvedDefaultFeatures = [ "digest" "signature" ];
+      };
+      "ed25519-dalek 3.0.0" = rec {
+        crateName = "ed25519-dalek";
+        version = "3.0.0";
+        edition = "2024";
+        sha256 = "1pi598aab0y6j4bah68wf6rgmgqf0lfpfysszqxsp40jpyia3fkf";
+        libName = "ed25519_dalek";
+        authors = [
+          "isis lovecruft <isis@patternsinthevoid.net>"
+          "Tony Arcieri <bascule@gmail.com>"
+          "Michael Rosenberg <michael@mrosenberg.pub>"
+        ];
+        dependencies = [
+          {
+            name = "curve25519-dalek";
+            packageId = "curve25519-dalek 5.1.0";
+            usesDefaultFeatures = false;
+            features = [ "digest" ];
+          }
+          {
+            name = "ed25519";
+            packageId = "ed25519 3.0.0";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "sha2";
+            packageId = "sha2 0.11.3";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "subtle";
+            packageId = "subtle";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "zeroize";
+            packageId = "zeroize";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        devDependencies = [
+          {
+            name = "curve25519-dalek";
+            packageId = "curve25519-dalek 5.1.0";
+            usesDefaultFeatures = false;
+            features = [ "digest" "rand_core" ];
+          }
+        ];
+        features = {
+          "alloc" = [ "curve25519-dalek/alloc" "ed25519/alloc" "signature/alloc" "serde?/alloc" "zeroize?/alloc" ];
+          "batch" = [ "alloc" "dep:keccak" "rand_core" "strobe-rs" ];
+          "default" = [ "fast" "zeroize" ];
+          "digest" = [ "signature/digest" ];
+          "fast" = [ "curve25519-dalek/precomputed-tables" ];
+          "legacy_compatibility" = [ "curve25519-dalek/legacy_compatibility" ];
+          "pem" = [ "alloc" "ed25519/pem" "pkcs8" ];
+          "pkcs8" = [ "ed25519/pkcs8" ];
+          "rand_core" = [ "dep:rand_core" "curve25519-dalek/rand_core" "signature/rand_core" ];
+          "serde" = [ "dep:serde" "ed25519/serde" ];
+          "signature" = [ "dep:signature" ];
+          "strobe-rs" = [ "dep:strobe-rs" ];
+          "zeroize" = [ "dep:zeroize" "curve25519-dalek/zeroize" ];
+        };
+        resolvedDefaultFeatures = [ "fast" "zeroize" ];
       };
       "educe" = rec {
         crateName = "educe";
@@ -4017,11 +4229,24 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" "default" "std" ];
       };
-      "fiat-crypto" = rec {
+      "fiat-crypto 0.2.9" = rec {
         crateName = "fiat-crypto";
         version = "0.2.9";
         edition = "2018";
         sha256 = "07c1vknddv3ak7w89n85ik0g34nzzpms6yb845vrjnv9m4csbpi8";
+        libName = "fiat_crypto";
+        authors = [
+          "Fiat Crypto library authors <jgross@mit.edu>"
+        ];
+        features = {
+          "default" = [ "std" ];
+        };
+      };
+      "fiat-crypto 0.3.0" = rec {
+        crateName = "fiat-crypto";
+        version = "0.3.0";
+        edition = "2021";
+        sha256 = "094z20x40qws7ca8khvjqssiajf5sy1b1cgdwqd0cl6kvlr1xkb4";
         libName = "fiat_crypto";
         authors = [
           "Fiat Crypto library authors <jgross@mit.edu>"
@@ -4891,9 +5116,9 @@ rec {
       };
       "gloo-timers" = rec {
         crateName = "gloo-timers";
-        version = "0.3.0";
-        edition = "2021";
-        sha256 = "1519157n7xppkk6pdw5w52vy1llzn5iljkqd7q1h5609jv7l7cdv";
+        version = "0.4.1";
+        edition = "2024";
+        sha256 = "19s0dlznn8n79p82iiy0rxzn53yi8yn64aibfaswssk6v900aim4";
         libName = "gloo_timers";
         authors = [
           "Rust and WebAssembly Working Group"
@@ -5198,14 +5423,14 @@ rec {
         dependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             features = [ "mac" ];
           }
         ];
         devDependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             features = [ "dev" ];
           }
         ];
@@ -5348,6 +5573,32 @@ rec {
           "Pyfisch <pyfisch@posteo.org>"
         ];
 
+      };
+      "hybrid-array" = rec {
+        crateName = "hybrid-array";
+        version = "0.4.15";
+        edition = "2024";
+        sha256 = "05wsyp2n5gyf49qk51mblj9qyb15aay74m6fwmf74mpv1pqn9y17";
+        libName = "hybrid_array";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "typenum";
+            packageId = "typenum";
+            features = [ "const-generics" ];
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "bytemuck" = [ "dep:bytemuck" ];
+          "ctutils" = [ "dep:ctutils" ];
+          "serde" = [ "dep:serde" ];
+          "subtle" = [ "dep:subtle" ];
+          "zerocopy" = [ "dep:zerocopy" ];
+          "zeroize" = [ "dep:zeroize" ];
+        };
       };
       "hyper" = rec {
         crateName = "hyper";
@@ -6983,7 +7234,7 @@ rec {
           }
           {
             name = "signature";
-            packageId = "signature";
+            packageId = "signature 2.2.0";
             features = [ "std" ];
           }
           {
@@ -7066,8 +7317,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/kanshou";
-          rev = "b93311873442a7465c5665c02a76772a75650cbe";
-          sha256 = "0w5w5c0vzh5z2dpp0zjxqkgdx4dim0qgap664l2lx63janvpq1s8";
+          rev = "9727507e58a46d0a2341fd7eca25b67075a257f7";
+          sha256 = "1whg0rkbmffa4zz4q87a0mj5w9q28i3l868hw3alyswjyg8bc7zb";
         };
         authors = [
           "pleme-io"
@@ -7125,8 +7376,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/kanshou";
-          rev = "b93311873442a7465c5665c02a76772a75650cbe";
-          sha256 = "0w5w5c0vzh5z2dpp0zjxqkgdx4dim0qgap664l2lx63janvpq1s8";
+          rev = "9727507e58a46d0a2341fd7eca25b67075a257f7";
+          sha256 = "1whg0rkbmffa4zz4q87a0mj5w9q28i3l868hw3alyswjyg8bc7zb";
         };
         procMacro = true;
         libName = "kanshou_derive";
@@ -8155,12 +8406,12 @@ rec {
           }
           {
             name = "ed25519";
-            packageId = "ed25519";
+            packageId = "ed25519 2.2.3";
             usesDefaultFeatures = false;
           }
           {
             name = "ed25519-dalek";
-            packageId = "ed25519-dalek";
+            packageId = "ed25519-dalek 2.2.0";
             usesDefaultFeatures = false;
             features = [ "digest" ];
           }
@@ -8816,8 +9067,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/opencode-zen";
-          rev = "e6beef3ffe320f21818253f19c1b447dc603e853";
-          sha256 = "1pfc63shj65ziw4130sq4mxnywd5y9w7d7d8wiykk0czx7jijijq";
+          rev = "1eaa994a4eed2865c23cd4c2280f87fa0bd9c5e8";
+          sha256 = "0fg32s1ywv32aqvjbqn14nbjvm09fx19kl36znzbm9n3x5f4mvrr";
         };
         libName = "opencode_zen";
         authors = [
@@ -9399,9 +9650,9 @@ rec {
       };
       "pin-project-lite" = rec {
         crateName = "pin-project-lite";
-        version = "0.2.18";
+        version = "0.2.19";
         edition = "2018";
-        sha256 = "0li7lxjqidvbksliq1jc7vl5izypdkcr0fsms1gncbam35bh2f69";
+        sha256 = "1zhg936sbx39c5mxhs1y9b2xdg3wd2bfxmzzyb9and0v0bawh87i";
         libName = "pin_project_lite";
 
       };
@@ -9452,7 +9703,7 @@ rec {
       };
       "pleme-tend" = rec {
         crateName = "pleme-tend";
-        version = "0.3.50";
+        version = "0.3.51";
         edition = "2021";
         crateBin = [
           {
@@ -11645,7 +11896,7 @@ rec {
         dependencies = [
           {
             name = "sha2";
-            packageId = "sha2";
+            packageId = "sha2 0.10.9";
             usesDefaultFeatures = false;
           }
         ];
@@ -11918,9 +12169,9 @@ rec {
       };
       "rustls" = rec {
         crateName = "rustls";
-        version = "0.23.46";
+        version = "0.23.47";
         edition = "2021";
-        sha256 = "1pwg7i8drr70374amj96952cils9mpwyijd5rx1mqdp9q3c3pqa8";
+        sha256 = "1378yrq40ldv0ch95xj8zcdjvnbsyipb4l2czmrxi4qdq53ygh2a";
         dependencies = [
           {
             name = "log";
@@ -12288,8 +12539,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/samba";
-          rev = "6776361afddf058ba237579120d76b50f9b39e7d";
-          sha256 = "1d3dn9w8x7vmdz4vxfz6jxjsi73y6mb5k0ffbb2kv3wmcss8bsbr";
+          rev = "07a30c0a76aa974e59b1c1da8da7c617b84d5a42";
+          sha256 = "1kbnc8y84jl2422vi5jw0i42rqrd01nvmnhxl1c5gxccf8s6bxia";
         };
         dependencies = [
           {
@@ -13229,13 +13480,13 @@ rec {
           }
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
           }
         ];
         devDependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             features = [ "dev" ];
           }
         ];
@@ -13246,7 +13497,7 @@ rec {
         };
         resolvedDefaultFeatures = [ "std" ];
       };
-      "sha2" = rec {
+      "sha2 0.10.9" = rec {
         crateName = "sha2";
         version = "0.10.9";
         edition = "2018";
@@ -13266,13 +13517,13 @@ rec {
           }
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
           }
         ];
         devDependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             features = [ "dev" ];
           }
         ];
@@ -13285,6 +13536,43 @@ rec {
           "std" = [ "digest/std" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "sha2 0.11.3" = rec {
+        crateName = "sha2";
+        version = "0.11.3";
+        edition = "2024";
+        sha256 = "072jwg7zdqv4b9v2mlprss2idxmwijcgq8s4hfzn8a6563a86042";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        dependencies = [
+          {
+            name = "cfg-if";
+            packageId = "cfg-if";
+          }
+          {
+            name = "cpufeatures";
+            packageId = "cpufeatures 0.3.1";
+            target = { target, features }: (("aarch64" == target."arch" or null) || ("x86_64" == target."arch" or null) || ("x86" == target."arch" or null));
+          }
+          {
+            name = "digest";
+            packageId = "digest 0.11.3";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "digest";
+            packageId = "digest 0.11.3";
+            features = [ "dev" ];
+          }
+        ];
+        features = {
+          "alloc" = [ "digest/alloc" ];
+          "default" = [ "alloc" "oid" ];
+          "oid" = [ "digest/oid" ];
+          "zeroize" = [ "digest/zeroize" ];
+        };
       };
       "sharded-slab" = rec {
         crateName = "sharded-slab";
@@ -13341,8 +13629,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_budget";
         authors = [
@@ -13372,8 +13660,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_dag";
         authors = [
@@ -13407,8 +13695,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_emit";
         authors = [
@@ -13446,8 +13734,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_gate";
         authors = [
@@ -13472,8 +13760,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_retry";
         authors = [
@@ -13499,8 +13787,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_scheduler";
         authors = [
@@ -13576,8 +13864,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/shigoto";
-          rev = "6d1b9999ea099e3a20bb865f7369169c3a2a966b";
-          sha256 = "1kjvzsll03177n4hvq5wj5pjh9frbsy0w3q7sh36d31hjqn2f5xj";
+          rev = "04fc9e94c398593a9469c91164e0c1b2c683b50a";
+          sha256 = "1bpjy7p01l91l7574b781s01anf85kgw2d7jkxzyi3xahkq2qxpn";
         };
         libName = "shigoto_types";
         authors = [
@@ -13806,7 +14094,7 @@ rec {
           }
           {
             name = "signature";
-            packageId = "signature";
+            packageId = "signature 2.2.0";
           }
           {
             name = "zeroize";
@@ -13824,7 +14112,7 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "std" ];
       };
-      "signature" = rec {
+      "signature 2.2.0" = rec {
         crateName = "signature";
         version = "2.2.0";
         edition = "2021";
@@ -13835,7 +14123,7 @@ rec {
         dependencies = [
           {
             name = "digest";
-            packageId = "digest";
+            packageId = "digest 0.10.7";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -13853,6 +14141,19 @@ rec {
           "std" = [ "alloc" "rand_core?/std" ];
         };
         resolvedDefaultFeatures = [ "alloc" "digest" "std" ];
+      };
+      "signature 3.0.0" = rec {
+        crateName = "signature";
+        version = "3.0.0";
+        edition = "2024";
+        sha256 = "1x9pfp51h2a0xs4x768q5r0y9yazv5naf216mjw9q17hpbf6gm98";
+        authors = [
+          "RustCrypto Developers"
+        ];
+        features = {
+          "digest" = [ "dep:digest" ];
+          "rand_core" = [ "dep:rand_core" ];
+        };
       };
       "simd-adler32" = rec {
         crateName = "simd-adler32";
@@ -14119,6 +14420,7 @@ rec {
         features = {
           "default" = [ "std" "i128" ];
         };
+        resolvedDefaultFeatures = [ "const-generics" ];
       };
       "symbol_table" = rec {
         crateName = "symbol_table";
@@ -14390,10 +14692,10 @@ rec {
       };
       "tameshi" = rec {
         crateName = "tameshi";
-        version = "0.1.14";
+        version = "0.1.15";
         edition = "2024";
         crateBin = [];
-        sha256 = "063ya1rd514mnsad1j8amx23zc9p7gwra97c17wvc3hg13cwiw1g";
+        sha256 = "1ghzqsb40xwmrqa7nnx09ljggws8smk606g1xjb1n3j012qam26d";
         authors = [
           "Pleme Team <team@pleme.io>"
         ];
@@ -14420,7 +14722,8 @@ rec {
         features = {
           "content-address" = [ "dep:serde_json" "dep:thiserror" ];
           "default" = [ "full" ];
-          "full" = [ "os-rng" "content-address" "merkle" "dep:ed25519-dalek" "dep:zeroize" "dep:thiserror" "dep:vsss-rs" "dep:ff" "dep:sha2" "dep:serde_json" "dep:serde_norway" "dep:schemars" "dep:chrono" "dep:uuid" "dep:tokio" "dep:reqwest" "dep:object_store" "dep:shikumi" "dep:tracing" "dep:tempfile" "dep:futures" "dep:axum" "dep:clap" ];
+          "full" = [ "os-rng" "content-address" "merkle" "heartbeat" "dep:ed25519-dalek" "dep:zeroize" "dep:thiserror" "dep:vsss-rs" "dep:ff" "dep:sha2" "dep:serde_json" "dep:serde_norway" "dep:schemars" "dep:chrono" "dep:uuid" "dep:tokio" "dep:reqwest" "dep:object_store" "dep:shikumi" "dep:tracing" "dep:tempfile" "dep:futures" "dep:axum" "dep:clap" ];
+          "heartbeat" = [ "dep:chrono" "dep:schemars" "dep:serde_json" "dep:thiserror" "dep:tokio" "dep:reqwest" "dep:object_store" ];
           "merkle" = [ "dep:rs_merkle" ];
           "os-rng" = [ "threshold" "rand_core/getrandom" ];
           "threshold" = [ "dep:frost-ed25519" "dep:rand_core" "dep:ed25519-dalek" "dep:zeroize" "dep:thiserror" ];
@@ -14924,8 +15227,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/todoku";
-          rev = "45f943e92e5819b0d18e0c38622f532522083599";
-          sha256 = "1w83827j9wimrp77vbiin7sp35k6nvyx47sh5ar8smclzbdyww5c";
+          rev = "91df3dfb6393ef99a5a001432254995925392a42";
+          sha256 = "0yr3xzdhvsds98vjhydp9h7xzwaqc31qc7g5fwqry24fan9hakzp";
         };
         dependencies = [
           {
@@ -16151,8 +16454,8 @@ rec {
         workspace_member = null;
         src = pkgs.fetchgit {
           url = "https://github.com/pleme-io/tsunagu";
-          rev = "cf206134ad0dd98b6c4715ab7945a7b691045609";
-          sha256 = "0bpcnwpb7vg02qgfydkijmrpfhv8r8wrsbvmygs87pg2mb5ar0wm";
+          rev = "43907f5a6e432cb8ab2be0934aa8ec66b818ed43";
+          sha256 = "1ay9sy3hg8rswinqbc2mfivpkhnxm28wsqx5cm7sdn455hw1xy05";
         };
         dependencies = [
           {
@@ -16230,6 +16533,7 @@ rec {
           "scale-info" = [ "dep:scale-info" ];
           "scale_info" = [ "scale-info/derive" ];
         };
+        resolvedDefaultFeatures = [ "const-generics" ];
       };
       "ucd-trie" = rec {
         crateName = "ucd-trie";
@@ -16326,7 +16630,7 @@ rec {
         dependencies = [
           {
             name = "crypto-common";
-            packageId = "crypto-common";
+            packageId = "crypto-common 0.1.7";
           }
           {
             name = "subtle";
@@ -18648,7 +18952,7 @@ rec {
           "Win32_Web" = [ "Win32" ];
           "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
         };
-        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_System" "Win32_System_Com" "Win32_UI" "Win32_UI_Shell" "default" ];
+        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_System" "Win32_System_Com" "Win32_System_Console" "Win32_UI" "Win32_UI_Shell" "default" ];
       };
       "windows-sys 0.48.0" = rec {
         crateName = "windows-sys";
@@ -20058,9 +20362,9 @@ rec {
       };
       "x25519-dalek" = rec {
         crateName = "x25519-dalek";
-        version = "2.0.1";
-        edition = "2021";
-        sha256 = "0xyjgqpsa0q6pprakdp58q1hy45rf8wnqqscgzx0gyw13hr6ir67";
+        version = "3.0.0";
+        edition = "2024";
+        sha256 = "1xlsapsh4pgzk7rwdy3gdgjdmjif68mwgbv34bxjf08r0cd17s77";
         libName = "x25519_dalek";
         authors = [
           "Isis Lovecruft <isis@patternsinthevoid.net>"
@@ -20070,12 +20374,12 @@ rec {
         dependencies = [
           {
             name = "curve25519-dalek";
-            packageId = "curve25519-dalek";
+            packageId = "curve25519-dalek 5.1.0";
             usesDefaultFeatures = false;
           }
           {
             name = "rand_core";
-            packageId = "rand_core 0.6.4";
+            packageId = "rand_core 0.10.1";
             usesDefaultFeatures = false;
           }
           {
@@ -20083,21 +20387,11 @@ rec {
             packageId = "zeroize";
             optional = true;
             usesDefaultFeatures = false;
-            features = [ "zeroize_derive" ];
-          }
-        ];
-        devDependencies = [
-          {
-            name = "rand_core";
-            packageId = "rand_core 0.6.4";
-            usesDefaultFeatures = false;
-            features = [ "getrandom" ];
           }
         ];
         features = {
-          "alloc" = [ "curve25519-dalek/alloc" "serde?/alloc" "zeroize?/alloc" ];
-          "default" = [ "alloc" "precomputed-tables" "zeroize" ];
-          "getrandom" = [ "rand_core/getrandom" ];
+          "default" = [ "precomputed-tables" "zeroize" ];
+          "getrandom" = [ "dep:getrandom" ];
           "precomputed-tables" = [ "curve25519-dalek/precomputed-tables" ];
           "serde" = [ "dep:serde" "curve25519-dalek/serde" ];
           "zeroize" = [ "dep:zeroize" "curve25519-dalek/zeroize" ];
