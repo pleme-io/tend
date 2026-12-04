@@ -47,6 +47,9 @@ keywords = ["workspace", "repository", "git", "sync", "monorepo"]
 categories = ["development-tools", "command-line-utilities"]
 exclude = ["module/", "target/", "result-*", "Cargo.nix", "flake.nix", "flake.lock"]
 
+[package.metadata.substrate.tests]
+native-build-inputs = ["lsof", "procps"]
+
 [[bin]]
 name = "tend"
 path = "src/main.rs"
