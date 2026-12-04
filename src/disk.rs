@@ -1150,7 +1150,7 @@ mod tests {
         let allowed = Allowed::host();
         assert_eq!(allowed.system, PathBuf::from("/private/var/cache"));
         assert_eq!(
-            CacheDir::recognize("/usr", &allowed).map(|_| ()),
+            CacheDir::recognize("/", &allowed).map(|_| ()),
             Err(NotCache::OutsideAllowed)
         );
         assert_eq!(
