@@ -47,9 +47,9 @@ and automates version certification pipelines.
 | `flake-update` | Propagate nix flake updates through dependency chain |
 | `init` | Generate starter config |
 | `sprawl [refresh\|validate]` | Branch, stash, worktree and backup-ref sprawl, judged in blue, report only: [docs/SPRAWL.md](docs/SPRAWL.md) |
-| `cargo-target report\|apply` | Size, idle days, form and verdict for every cargo target dir (repos + `extra_roots`), plus the `disk:` free goal and declared caches; `apply` removes what the policy selects: [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |
+| `cargo-target report\|apply` | Every cargo target dir with size, idle days and verdict, and the `disk:` goal; `apply` removes what the policy selects: [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |
 | `scratchpad [--json]` | Agent scratchpad size and cargo targets; report only: [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |
-| `build-cache report [--json]` | Every non-nix build cache (cargo target dirs, sccache, cargo home caches) with size and idle time; report only, alerted as NonNixBuildCache: [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |
+| `build-cache report [--json]` | Every non-nix build cache with size and idle time; report only (alert NonNixBuildCache): [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |
 | `config-show [--effective [--provenance]]` | The config at a tier, or the one this invocation resolves and which layer set each leaf |
 | `config-schema` | The config's JSON Schema (`schema/tend-config.schema.json`) |
 
