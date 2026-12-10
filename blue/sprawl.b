@@ -37,7 +37,7 @@ def severities()
 end
 
 def kinds()
-  %w[branch remote-branch stash worktree backup-ref default-branch]
+  %w[branch remote-branch stash worktree backup-ref default-branch clone]
 end
 
 def ops()
@@ -157,6 +157,7 @@ def enriched(item, ctx)
     floor((ctx["now"] - committed) / 3600)
   end
   own = own?(item, ctx["own"])
+  fetched = item["fetched_unix"]
   org = item["org"]
   protected = contains(ctx["report_only_orgs"], org)
   why = if protected
@@ -170,6 +171,11 @@ def enriched(item, ctx)
     item,
     {
       "age_hours" => age,
+      "fetched_hours" => if fetched.nil?
+        item["fetched_hours"]
+      else
+        floor((ctx["now"] - fetched) / 3600)
+      end,
       "landed" => landed(item),
       "own" => own,
       "report_only" => protected or not own,
@@ -370,6 +376,45 @@ def builtin(open)
           ),
           example({kind: "default-branch"}, "unclassified")
         ]
+      }
+    ),
+    rule(
+      "stale-fetch",
+      {
+        verdict: "stale-fetch",
+        kinds: ["clone"],
+        when: [["fetched_hours", "ge", 6]],
+        severity: "alert",
+        next: "git -C {path} fetch origin; tend daemon logs name why the pull skipped it",
+        examples: [
+          example({kind: "clone", fetched_hours: 6}, "stale-fetch"),
+          example({kind: "clone", fetched_hours: 5}, "catching-up")
+        ]
+      }
+    ),
+    rule(
+      "behind-upstream",
+      {
+        verdict: "behind-upstream",
+        kinds: ["clone"],
+        when: [["behind", "gt", 0], ["age_hours", "ge", 2]],
+        severity: "alert",
+        next: "git -C {path} status; commit or drop what blocks git -C {path} merge --ff-only @{u}",
+        examples: [
+          example({kind: "clone", behind: 3, age_hours: 2}, "behind-upstream"),
+          example({kind: "clone", behind: 3, age_hours: 1}, "catching-up")
+        ]
+      }
+    ),
+    rule(
+      "catching-up",
+      {
+        verdict: "catching-up",
+        kinds: ["clone"],
+        when: [],
+        severity: "info",
+        next: "tend pulls it on its next pass",
+        examples: [example({kind: "clone"}, "catching-up")]
       }
     ),
     rule(
@@ -1353,6 +1398,14 @@ test "worktrees, backup refs and a rewritten origin"
   assert one("default-branch", {"no_merge_base" => true}) ==
     "default-branch-diverged"
   assert one("default-branch", {}) == "unclassified"
+end
+
+test "a clone long unfetched or long behind alerts, a fresh one is catching up"
+  assert one("clone", {"fetched_unix" => 0}) == "stale-fetch"
+  assert one("clone", {"behind" => 2, "committed_unix" => 0}) ==
+    "behind-upstream"
+  assert one("clone", {"behind" => 0, "committed_unix" => 0}) == "catching-up"
+  assert one("clone", {}) == "catching-up"
 end
 
 test "off and tune reach one rule and leave the rest"

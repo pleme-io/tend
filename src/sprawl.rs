@@ -107,6 +107,8 @@ pub(crate) struct Fact {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub committed_unix: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub fetched_unix: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub author: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
@@ -599,6 +601,64 @@ fn default_branch_fact(
     Some(fact)
 }
 
+const FETCH_NOTICE: Duration = Duration::from_secs(3600);
+
+fn unix(t: SystemTime) -> Option<u64> {
+    t.duration_since(SystemTime::UNIX_EPOCH)
+        .ok()
+        .map(|d| d.as_secs())
+}
+
+fn fetched_at(repo: &Path) -> Option<SystemTime> {
+    let dot = repo.join(".git");
+    let common = if dot.is_dir() {
+        dot
+    } else {
+        let named = git(repo, &["rev-parse", "--git-common-dir"]).ok()?;
+        repo.join(named.trim())
+    };
+    std::fs::metadata(common.join("FETCH_HEAD"))
+        .ok()?
+        .modified()
+        .ok()
+}
+
+fn clone_fact(place: &Place, refs: &[RefLine], base: Option<&(String, String)>) -> Option<Fact> {
+    let (name, remote_sha) = base?;
+    let local = refs.iter().find(|r| r.name == format!("{HEADS}{name}"))?;
+    let fetched = fetched_at(&place.repo.path);
+    let behind: Vec<u64> = if &local.sha == remote_sha {
+        Vec::new()
+    } else {
+        git(
+            &place.repo.path,
+            &[
+                "log",
+                "--format=%ct",
+                &format!("{}..{remote_sha}", local.sha),
+            ],
+        )
+        .ok()?
+        .lines()
+        .filter_map(|l| l.trim().parse().ok())
+        .collect()
+    };
+    let unfetched = fetched
+        .and_then(|t| SystemTime::now().duration_since(t).ok())
+        .is_some_and(|age| age >= FETCH_NOTICE);
+    if behind.is_empty() && !unfetched {
+        return None;
+    }
+    let mut fact = place.fact("clone", name.clone(), name.clone());
+    fact.sha = non_empty(&local.sha);
+    fact.base = Some(format!("origin/{name}"));
+    fact.base_sha = Some(remote_sha.clone());
+    fact.fetched_unix = fetched.and_then(unix);
+    fact.behind = u32::try_from(behind.len()).ok();
+    fact.committed_unix = behind.iter().min().copied();
+    Some(fact)
+}
+
 pub(crate) fn observe(
     repo: &LocalRepo,
     org: &str,
@@ -614,6 +674,7 @@ pub(crate) fn observe(
     }
     facts.extend(worktree_facts(&place)?);
     facts.extend(default_branch_fact(&place, &refs, base.as_ref()));
+    facts.extend(clone_fact(&place, &refs, base.as_ref()));
     Ok(facts)
 }
 
@@ -1805,6 +1866,87 @@ mod tests {
         assert_eq!(row.severity, "alert");
         assert_eq!(row.rank, 0);
         assert_eq!(rows[0].verdict, "default-branch-diverged", "worst first");
+    }
+
+    fn upstream_moves(base: &Path, repo: &LocalRepo, when: u64) {
+        let other = base.join("other");
+        let upstream = base.join(".upstreams/r.git");
+        git_ok(base, &["clone", "-q", &upstream.to_string_lossy(), "other"]);
+        git_ok(&other, &["config", "user.email", "x@example.invalid"]);
+        git_ok(&other, &["config", "user.name", "x"]);
+        git_ok(&other, &["config", "commit.gpgsign", "false"]);
+        commit(&other, "up", "up\n", "x", when);
+        git_ok(&other, &["push", "-q", "origin", "main"]);
+        git_ok(&repo.path, &["fetch", "-q", "origin"]);
+    }
+
+    fn fetched_at_time(repo: &LocalRepo, when: SystemTime) {
+        std::fs::File::options()
+            .write(true)
+            .open(repo.path.join(".git/FETCH_HEAD"))
+            .unwrap()
+            .set_modified(when)
+            .unwrap();
+    }
+
+    fn judged_at(repo: &LocalRepo, now: SystemTime) -> Vec<Row> {
+        let facts = observe(
+            repo,
+            "pleme-io",
+            &Memo::new(),
+            Instant::now() + Duration::from_secs(30),
+        )
+        .unwrap();
+        Policy::load(&config(), now).unwrap().judge(facts).unwrap()
+    }
+
+    #[test]
+    fn a_clone_behind_its_upstream_for_hours_alerts() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo = fixture(tmp.path(), "r");
+        upstream_moves(tmp.path(), &repo, NOW - 3 * 3600);
+        fetched_at_time(&repo, at(NOW));
+        let rows = judged(&repo);
+        let row = find(&rows, "clone", "main");
+        assert_eq!(row.verdict, "behind-upstream");
+        assert_eq!(row.severity, "alert");
+        assert_eq!(row.fact.behind, Some(1));
+        assert_eq!(row.age_hours, Some(3));
+    }
+
+    #[test]
+    fn a_clone_behind_for_less_than_its_window_is_catching_up() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo = fixture(tmp.path(), "r");
+        upstream_moves(tmp.path(), &repo, NOW - 3600);
+        fetched_at_time(&repo, at(NOW));
+        let row = find(&judged(&repo), "clone", "main").clone();
+        assert_eq!(row.verdict, "catching-up");
+        assert_eq!(row.severity, "info");
+    }
+
+    #[test]
+    fn a_clone_unfetched_for_hours_alerts() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo = fixture(tmp.path(), "r");
+        git_ok(&repo.path, &["fetch", "-q", "origin"]);
+        let now = SystemTime::now();
+        fetched_at_time(&repo, now - Duration::from_secs(10 * 3600));
+        let rows = judged_at(&repo, now);
+        let row = find(&rows, "clone", "main");
+        assert_eq!(row.verdict, "stale-fetch");
+        assert_eq!(row.severity, "alert");
+        assert_eq!(row.fact.behind, Some(0));
+    }
+
+    #[test]
+    fn a_clone_fetched_now_and_even_with_its_upstream_has_no_row() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let repo = fixture(tmp.path(), "r");
+        git_ok(&repo.path, &["fetch", "-q", "origin"]);
+        assert!(judged_at(&repo, SystemTime::now())
+            .iter()
+            .all(|r| r.fact.kind != "clone"));
     }
 
     #[test]

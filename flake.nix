@@ -24,6 +24,7 @@
               "watch::tests::"
               "schema::"
               "diverged::"
+              "sprawl::"
             ];
           }
           {
