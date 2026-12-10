@@ -303,6 +303,14 @@
     "DaemonConfig": {
       "description": "`tend daemon` — sync + pull + watch on an interval.",
       "properties": {
+        "dirty": {
+          "$ref": "#/$defs/DirtyConfig",
+          "default": {
+            "fast_forward": true,
+            "min_idle_minutes": 30
+          },
+          "description": "A clone with uncommitted changes, behind its upstream: fast-forwarded\nbeneath them once they have sat idle, when git can do so safely."
+        },
         "diverged": {
           "$ref": "#/$defs/DivergedConfig",
           "default": {
@@ -342,6 +350,24 @@
           "default": false,
           "description": "Suppress per-repo output.",
           "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "DirtyConfig": {
+      "description": "What the daemon does with a clone that has uncommitted changes and is\nbehind its upstream with no commits of its own.",
+      "properties": {
+        "fast_forward": {
+          "default": true,
+          "description": "Fast-forward beneath the uncommitted changes. git refuses when the\nupstream touches a changed path, and then the clone is left as it is.",
+          "type": "boolean"
+        },
+        "min_idle_minutes": {
+          "default": 30,
+          "description": "Minutes since the newest changed path was written, so a tree an agent\nis editing now is never moved under it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"
@@ -2115,6 +2141,10 @@
     "daemon": {
       "$ref": "#/$defs/DaemonConfig",
       "default": {
+        "dirty": {
+          "fast_forward": true,
+          "min_idle_minutes": 30
+        },
         "diverged": {
           "drop_lock_bumps": true,
           "enabled": true,

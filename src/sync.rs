@@ -1193,6 +1193,10 @@ pub(crate) fn pull_one_repo(
     }
 
     if is_dirty(repo_path)? {
+        if crate::diverged::fast_forward_dirty(repo_path) {
+            println!("  fast-forwarded beneath local changes: {repo_label}");
+            return Ok(PullOutcome::Updated);
+        }
         if !quiet {
             println!("  dirty (skipped): {repo_label}");
         }

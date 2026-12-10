@@ -211,6 +211,9 @@ pub struct DaemonConfig {
     /// A clean clone whose branch diverged from its upstream: rebased, or its
     /// stale `flake.lock` bumps dropped, once it has sat diverged long enough.
     pub diverged: crate::diverged::DivergedConfig,
+    /// A clone with uncommitted changes, behind its upstream: fast-forwarded
+    /// beneath them once they have sat idle, when git can do so safely.
+    pub dirty: crate::diverged::DirtyConfig,
 }
 
 impl Default for DaemonConfig {
@@ -222,6 +225,7 @@ impl Default for DaemonConfig {
             quiet: false,
             fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
             diverged: crate::diverged::DivergedConfig::default(),
+            dirty: crate::diverged::DirtyConfig::default(),
         }
     }
 }
@@ -958,6 +962,7 @@ impl shikumi::TieredConfig for Config {
                 quiet: false,
                 fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
                 diverged: crate::diverged::DivergedConfig::default(),
+                dirty: crate::diverged::DirtyConfig::default(),
             },
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),
             prebuild: <PrebuildConfig as shikumi::TieredConfig>::bare(),

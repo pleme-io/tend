@@ -50,21 +50,79 @@ impl Settled {
     }
 }
 
-fn shared() -> &'static Mutex<DivergedConfig> {
-    static SHARED: OnceLock<Mutex<DivergedConfig>> = OnceLock::new();
-    SHARED.get_or_init(|| Mutex::new(DivergedConfig::default()))
+/// What the daemon does with a clone that has uncommitted changes and is
+/// behind its upstream with no commits of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct DirtyConfig {
+    /// Fast-forward beneath the uncommitted changes. git refuses when the
+    /// upstream touches a changed path, and then the clone is left as it is.
+    pub fast_forward: bool,
+    /// Minutes since the newest changed path was written, so a tree an agent
+    /// is editing now is never moved under it.
+    pub min_idle_minutes: u64,
 }
 
-pub(crate) fn configure(policy: DivergedConfig) {
-    *shared().lock() = policy;
+impl Default for DirtyConfig {
+    fn default() -> Self {
+        Self {
+            fast_forward: true,
+            min_idle_minutes: 30,
+        }
+    }
+}
+
+fn shared() -> &'static Mutex<(DivergedConfig, DirtyConfig)> {
+    static SHARED: OnceLock<Mutex<(DivergedConfig, DirtyConfig)>> = OnceLock::new();
+    SHARED.get_or_init(Mutex::default)
+}
+
+pub(crate) fn configure(diverged: DivergedConfig, dirty: DirtyConfig) {
+    *shared().lock() = (diverged, dirty);
+}
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 pub(crate) fn settle(repo: &Path) -> Option<Settled> {
-    let policy = *shared().lock();
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    settle_with(repo, &policy, now)
+    let policy = shared().lock().0;
+    settle_with(repo, &policy, now_secs())
+}
+
+pub(crate) fn fast_forward_dirty(repo: &Path) -> bool {
+    let policy = shared().lock().1;
+    fast_forward_dirty_with(repo, &policy, now_secs())
+}
+
+pub(crate) fn fast_forward_dirty_with(repo: &Path, policy: &DirtyConfig, now: u64) -> bool {
+    if !policy.fast_forward
+        || git_out(repo, &["rev-list", "--count", "HEAD..@{u}"]).as_deref() == Some("0")
+        || git_out(repo, &["rev-list", "--count", "@{u}..HEAD"]).as_deref() != Some("0")
+    {
+        return false;
+    }
+    let Ok(status) = Command::new("git")
+        .args(["status", "--porcelain=v1", "-z", "--untracked-files=all"])
+        .current_dir(repo)
+        .output()
+    else {
+        return false;
+    };
+    let listing = String::from_utf8_lossy(&status.stdout);
+    let newest = listing
+        .split('\0')
+        .filter(|e| e.len() > 3)
+        .filter_map(|e| std::fs::symlink_metadata(repo.join(&e[3..])).ok())
+        .filter_map(|m| m.modified().ok())
+        .filter_map(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .max()
+        .unwrap_or(0);
+    now.saturating_sub(newest) >= policy.min_idle_minutes.saturating_mul(60)
+        && git_ok(repo, &["merge", "--ff-only", "--quiet", "@{u}"])
 }
 
 fn git_out(repo: &Path, args: &[&str]) -> Option<String> {
@@ -246,6 +304,58 @@ mod tests {
         };
         assert_eq!(settle_with(&subject, &off, later()), None);
         assert_eq!(head(&subject), before);
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    fn behind_with_a_local_edit(name: &str, upstream_file: &str) -> (PathBuf, PathBuf, String) {
+        let (tmp, subject, pusher) = fixture(name);
+        write_commit(&pusher, upstream_file, "theirs\n", "theirs");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        git(&subject, &["fetch", "-q"]);
+        std::fs::write(subject.join("a"), "local edit\n").unwrap();
+        std::fs::write(subject.join("scratch"), "new\n").unwrap();
+        let before = head(&subject);
+        (tmp, subject, before)
+    }
+
+    fn idle() -> u64 {
+        later() + 3600
+    }
+
+    #[test]
+    fn an_idle_dirty_clone_is_fast_forwarded_beneath_its_changes() {
+        let (tmp, subject, _) = behind_with_a_local_edit("dirty-ff", "b");
+        assert!(fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
+        assert_eq!(head(&subject), upstream(&subject));
+        assert_eq!(std::fs::read_to_string(subject.join("a")).unwrap(), "local edit\n");
+        assert!(subject.join("scratch").exists() && subject.join("b").exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn an_upstream_change_to_an_edited_path_leaves_the_clone_alone() {
+        let (tmp, subject, before) = behind_with_a_local_edit("dirty-clash", "a");
+        assert!(!fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
+        assert_eq!(head(&subject), before);
+        assert_eq!(std::fs::read_to_string(subject.join("a")).unwrap(), "local edit\n");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_fresh_edit_an_off_switch_and_a_local_commit_leave_the_clone_alone() {
+        let (tmp, subject, before) = behind_with_a_local_edit("dirty-hold", "b");
+        assert!(!fast_forward_dirty_with(&subject, &DirtyConfig::default(), later()));
+        let off = DirtyConfig {
+            fast_forward: false,
+            ..DirtyConfig::default()
+        };
+        assert!(!fast_forward_dirty_with(&subject, &off, idle()));
+        assert_eq!(head(&subject), before);
+        write_commit(&subject, "c", "3\n", "ours");
+        std::fs::write(subject.join("a"), "edit again\n").unwrap();
+        let ahead = head(&subject);
+        assert!(!fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
+        assert_eq!(head(&subject), ahead);
         std::fs::remove_dir_all(&tmp).ok();
     }
 
