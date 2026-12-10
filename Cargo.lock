@@ -3027,6 +3027,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml_ng",
+ "sha1",
  "shellexpand",
  "shigoto-budget",
  "shigoto-dag",

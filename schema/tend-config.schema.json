@@ -669,6 +669,13 @@
       },
       "type": "object"
     },
+    "FileFetch": {
+      "enum": [
+        "api",
+        "public"
+      ],
+      "type": "string"
+    },
     "FileWatch": {
       "properties": {
         "download_to": {
@@ -678,6 +685,10 @@
             "string",
             "null"
           ]
+        },
+        "fetch": {
+          "$ref": "#/$defs/FileFetch",
+          "default": "api"
         },
         "name": {
           "description": "Human-readable name for this watch",
@@ -1079,6 +1090,10 @@
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "raw_base": {
+          "default": "https://raw.githubusercontent.com",
+          "type": "string"
         },
         "refs": {
           "$ref": "#/$defs/RefSource",
@@ -2300,6 +2315,7 @@
         "discovery_conditional": true,
         "git_base": "https://github.com",
         "ls_remote_timeout_secs": 60,
+        "raw_base": "https://raw.githubusercontent.com",
         "refs": "git"
       },
       "description": "How tend reads GitHub state that has a quota-free path: HEAD and\nlatest tag over `git ls-remote` (`refs: git`, the default) or over\nthe REST API (`refs: api`, the off variant)."

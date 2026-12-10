@@ -69,6 +69,8 @@ mod report;
 mod secret;
 mod sweep_record;
 mod sync;
+#[cfg(test)]
+mod test_support;
 mod watch;
 mod watch_cache;
 

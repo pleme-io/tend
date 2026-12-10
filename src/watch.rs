@@ -3,7 +3,7 @@ use colored::Colorize;
 use std::path::Path;
 
 use crate::audit::AuditLog;
-use crate::config::{PostHook, Workspace};
+use crate::config::{FileFetch, FileWatch, PostHook, Workspace};
 use crate::display;
 use crate::git::GitOps;
 use crate::github::GitHubClient;
@@ -117,6 +117,30 @@ impl MatrixAppender for TomlMatrixAppender {
         });
         Ok(mode)
     }
+}
+
+enum FileBody {
+    At(String),
+    Fetched(Vec<u8>),
+}
+
+struct FileHookVars<'a> {
+    current_file: &'a str,
+    previous_file: &'a str,
+    previous_sha: &'a str,
+    sha: &'a str,
+    watch: &'a FileWatch,
+}
+
+fn file_hook_arg(arg: &str, v: &FileHookVars<'_>) -> String {
+    arg.replace("$PREVIOUS_SHA", v.previous_sha)
+        .replace("$PREVIOUS_FILE", v.previous_file)
+        .replace("$CURRENT_FILE", v.current_file)
+        .replace("$SHA", v.sha)
+        .replace("$REPO", &v.watch.repo)
+        .replace("$ORG", &v.watch.org)
+        .replace("$PATH", &v.watch.path)
+        .replace("$NAME", &v.watch.name)
 }
 
 /// Run the watch cycle for a workspace: detect new commits/tags in GitHub repos
@@ -472,10 +496,21 @@ pub async fn run_watch_cycle(
     for fw in &watch_cfg.file_watches {
         let cache_key = format!("{}/{}/{}", fw.org, fw.repo, fw.path);
 
-        let repo_head = if github.refs_are_free() {
-            github.get_repo_head(&fw.org, &fw.repo).await.ok()
-        } else {
-            None
+        let repo_head = match fw.fetch {
+            FileFetch::Api if github.refs_are_free() => {
+                github.get_repo_head(&fw.org, &fw.repo).await.ok()
+            }
+            FileFetch::Api => None,
+            FileFetch::Public => match github.get_public_head(&fw.org, &fw.repo).await {
+                Ok(h) => Some(h),
+                Err(e) => {
+                    if !quiet {
+                        eprintln!("  warning: failed to read HEAD for {cache_key}: {e}");
+                    }
+                    errors += 1;
+                    continue;
+                }
+            },
         };
         if let Some(h) = &repo_head {
             if state.file_shas.contains_key(&cache_key)
@@ -485,17 +520,26 @@ pub async fn run_watch_cycle(
             }
         }
 
-        let (new_sha, _size, download_url) =
-            match github.get_file_sha(&fw.org, &fw.repo, &fw.path).await {
-                Ok(result) => result,
-                Err(e) => {
-                    if !quiet {
-                        eprintln!("  warning: failed to get file SHA for {}: {e}", cache_key);
-                    }
-                    errors += 1;
-                    continue;
+        let fetched = match (fw.fetch, &repo_head) {
+            (FileFetch::Public, Some(h)) => github
+                .get_public_file(&fw.org, &fw.repo, h, &fw.path)
+                .await
+                .map(|(sha, bytes)| (sha, bytes.len() as u64, FileBody::Fetched(bytes))),
+            _ => github
+                .get_file_sha(&fw.org, &fw.repo, &fw.path)
+                .await
+                .map(|(sha, size, url)| (sha, size, FileBody::At(url))),
+        };
+        let (new_sha, _size, body) = match fetched {
+            Ok(result) => result,
+            Err(e) => {
+                if !quiet {
+                    eprintln!("  warning: failed to get file SHA for {}: {e}", cache_key);
                 }
-            };
+                errors += 1;
+                continue;
+            }
+        };
 
         let cached_sha = state.file_shas.get(&cache_key).cloned();
 
@@ -542,20 +586,29 @@ pub async fn run_watch_cycle(
             let short_sha = &new_sha[..new_sha.len().min(12)];
             current_file = format!("{dir}/{short_sha}.{ext}");
 
-            let http = todoku::HttpClient::builder()
-                .build()
-                .context("building HTTP client for download")?;
-            let resp = http
-                .get_raw(&download_url)
-                .await
-                .with_context(|| format!("downloading {download_url}"))?;
-            let content = resp
-                .text()
-                .await
-                .with_context(|| format!("reading body from {download_url}"))?;
-            let content_len = content.len() as u64;
-            std::fs::write(&current_file, &content)
-                .with_context(|| format!("writing {current_file}"))?;
+            let content_len = match body {
+                FileBody::At(download_url) => {
+                    let http = todoku::HttpClient::builder()
+                        .build()
+                        .context("building HTTP client for download")?;
+                    let resp = http
+                        .get_raw(&download_url)
+                        .await
+                        .with_context(|| format!("downloading {download_url}"))?;
+                    let content = resp
+                        .text()
+                        .await
+                        .with_context(|| format!("reading body from {download_url}"))?;
+                    std::fs::write(&current_file, &content)
+                        .with_context(|| format!("writing {current_file}"))?;
+                    content.len() as u64
+                }
+                FileBody::Fetched(bytes) => {
+                    std::fs::write(&current_file, &bytes)
+                        .with_context(|| format!("writing {current_file}"))?;
+                    bytes.len() as u64
+                }
+            };
 
             // Audit: spec downloaded
             audit.spec_downloaded(
@@ -588,13 +641,16 @@ pub async fn run_watch_cycle(
                 .args
                 .iter()
                 .map(|a| {
-                    a.replace("$CURRENT_FILE", &current_file)
-                        .replace("$PREVIOUS_FILE", &previous_file)
-                        .replace("$SHA", &new_sha)
-                        .replace("$REPO", &fw.repo)
-                        .replace("$ORG", &fw.org)
-                        .replace("$PATH", &fw.path)
-                        .replace("$NAME", &fw.name)
+                    file_hook_arg(
+                        a,
+                        &FileHookVars {
+                            current_file: &current_file,
+                            previous_file: &previous_file,
+                            previous_sha: cached_sha.as_deref().unwrap_or(""),
+                            sha: &new_sha,
+                            watch: fw,
+                        },
+                    )
                 })
                 .collect();
 
@@ -3182,9 +3238,9 @@ auto_commit: false
         let yaml = r#"
 enable: true
 file_watches:
-  - name: akeyless-openapi-spec
-    org: akeylesslabs
-    repo: akeyless-go
+  - name: acme-openapi-spec
+    org: acme
+    repo: spec-repo
     path: api/openapi.yaml
     download_to: ~/code/specs/
     post_hooks:
@@ -3202,14 +3258,26 @@ file_watches:
     org: myorg
     repo: myrepo
     path: config.json
+  - name: public-file
+    org: acme
+    repo: spec-repo
+    path: api/openapi.yaml
+    fetch: public
 "#;
         let config: WatchConfig = serde_yaml_ng::from_str(yaml).unwrap();
-        assert_eq!(config.file_watches.len(), 2);
+        assert_eq!(config.file_watches.len(), 3);
+        assert_eq!(config.file_watches[0].fetch, FileFetch::Api);
+        assert_eq!(config.file_watches[1].fetch, FileFetch::Api);
+        assert_eq!(config.file_watches[2].fetch, FileFetch::Public);
+        assert!(serde_yaml_ng::from_str::<WatchConfig>(
+            "file_watches:\n  - {name: n, org: o, repo: r, path: p, fetch: token}\n"
+        )
+        .is_err());
 
         let fw = &config.file_watches[0];
-        assert_eq!(fw.name, "akeyless-openapi-spec");
-        assert_eq!(fw.org, "akeylesslabs");
-        assert_eq!(fw.repo, "akeyless-go");
+        assert_eq!(fw.name, "acme-openapi-spec");
+        assert_eq!(fw.org, "acme");
+        assert_eq!(fw.repo, "spec-repo");
         assert_eq!(fw.path, "api/openapi.yaml");
         assert_eq!(fw.download_to.as_deref(), Some("~/code/specs/"));
         assert_eq!(fw.post_hooks.len(), 1);
@@ -3250,6 +3318,7 @@ file_watches:
             repo: "testrepo".to_string(),
             path: "api/spec.yaml".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![PostHook {
                 trigger: "on_change".to_string(),
                 command: "bash".to_string(),
@@ -3328,6 +3397,7 @@ file_watches:
             repo: "repo".to_string(),
             path: "config.json".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![PostHook {
                 trigger: "on_change".to_string(),
                 command: "false".to_string(), // would fail if executed
@@ -3380,6 +3450,7 @@ file_watches:
             repo: "repo".to_string(),
             path: "api.yaml".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![],
         }];
 
@@ -3433,6 +3504,7 @@ file_watches:
             repo: "repo".to_string(),
             path: "api.yaml".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![],
         }];
         let mut github = MockGitHub::new();
@@ -3477,6 +3549,7 @@ file_watches:
             repo: "myrepo".to_string(),
             path: "docs/api.yaml".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![PostHook {
                 trigger: "on_change".to_string(),
                 command: "bash".to_string(),
@@ -3542,6 +3615,106 @@ auto_commit: false
         assert!(config.post_hooks.is_empty());
     }
 
+    #[test]
+    fn previous_sha_substitutes_before_the_sha_placeholders() {
+        let fw = FileWatch {
+            name: "n".into(),
+            org: "o".into(),
+            repo: "r".into(),
+            path: "p".into(),
+            download_to: None,
+            post_hooks: vec![],
+            fetch: FileFetch::Api,
+        };
+        let vars = FileHookVars {
+            current_file: "/c",
+            previous_file: "/p",
+            previous_sha: "old",
+            sha: "new",
+            watch: &fw,
+        };
+        assert_eq!(
+            file_hook_arg(
+                "$PREVIOUS_SHA..$SHA $PREVIOUS_FILE $CURRENT_FILE $PATH",
+                &vars
+            ),
+            "old..new /p /c p"
+        );
+        let first = FileHookVars {
+            previous_sha: "",
+            ..vars
+        };
+        assert_eq!(file_hook_arg("[$PREVIOUS_SHA]", &first), "[]");
+    }
+
+    #[tokio::test]
+    async fn a_public_file_watch_records_the_blob_sha_of_the_bytes_it_wrote() {
+        let body: &'static [u8] = b"openapi: 3.0.0\ninfo: {}\n";
+        let (tmp, head, github) = crate::github::tests::public_client(body).await;
+        let download_dir = tmp.path().join("specs");
+        let hook_out = tmp.path().join("hook.txt");
+
+        let mut ws = make_test_workspace("fw-public", None);
+        ws.extra_repos = vec![];
+        ws.watch.as_mut().unwrap().file_watches = vec![FileWatch {
+            name: "public-spec".into(),
+            org: "acme".into(),
+            repo: "spec-repo".into(),
+            path: "api/spec.yaml".into(),
+            download_to: Some(download_dir.to_string_lossy().into_owned()),
+            fetch: FileFetch::Public,
+            post_hooks: vec![PostHook {
+                trigger: "on_change".into(),
+                command: "bash".into(),
+                args: vec![
+                    "-c".into(),
+                    format!("printf '%s %s' \"$1\" \"$2\" > {}", hook_out.display()),
+                    "_".into(),
+                    "$PREVIOUS_SHA".into(),
+                    "$SHA".into(),
+                ],
+                working_dir: None,
+                continue_on_error: false,
+            }],
+        }];
+
+        let mut initial = WatchState::default();
+        initial.file_shas.insert(
+            "acme/spec-repo/api/spec.yaml".into(),
+            "0000000000000000000000000000000000000000".into(),
+        );
+        let cache = MockCache {
+            state: Mutex::new(initial),
+        };
+        let summary = run_watch_cycle(
+            &ws,
+            true,
+            &github,
+            &cache,
+            &MockAppender::new(),
+            &MockGitOps,
+            &test_audit(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(summary.errors, 0);
+        assert_eq!(summary.file_changes, 1);
+
+        let want = crate::test_support::git(
+            &tmp.path().join("work"),
+            &["rev-parse", "HEAD:api/spec.yaml"],
+        );
+        let saved = cache.state.lock().unwrap().clone();
+        assert_eq!(saved.file_shas["acme/spec-repo/api/spec.yaml"], want);
+        assert_eq!(saved.file_heads["acme/spec-repo/api/spec.yaml"], head);
+        let written = download_dir.join(format!("{}.yaml", &want[..12]));
+        assert_eq!(std::fs::read(&written).unwrap(), body);
+        assert_eq!(
+            std::fs::read_to_string(&hook_out).unwrap(),
+            format!("0000000000000000000000000000000000000000 {want}")
+        );
+    }
+
     #[tokio::test]
     async fn test_file_watch_download_to_creates_dir() {
         use crate::config::FileWatch;
@@ -3558,6 +3731,7 @@ auto_commit: false
             repo: "dlrepo".to_string(),
             path: "api/openapi.yaml".to_string(),
             download_to: Some(download_dir.to_string_lossy().to_string()),
+            fetch: FileFetch::Api,
             post_hooks: vec![],
         }];
 
@@ -3624,6 +3798,7 @@ auto_commit: false
             repo: "repo1".to_string(),
             path: "file.txt".to_string(),
             download_to: None,
+            fetch: FileFetch::Api,
             post_hooks: vec![PostHook {
                 trigger: "on_change".to_string(),
                 command: "bash".to_string(),

@@ -681,6 +681,18 @@ pub struct FileWatch {
     /// Hooks to run when the file content changes
     #[serde(default)]
     pub post_hooks: Vec<PostHook>,
+    #[serde(default)]
+    pub fetch: FileFetch,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum FileFetch {
+    #[default]
+    Api,
+    Public,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]

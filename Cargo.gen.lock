@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "ef2db80a903a65733d0135833eb06c51210302437aac1c4393681618022da365",
+  "cargo_lock_sha256": "376d547d2e0add3bfd93abbc6d82cd53025a7cd9ce4f279e3150094271ee2e04",
   "manifest_sha256": {
-    "Cargo.toml": "e5b3409329b9462caa19b08ae2172d87afd70b0d7d5d06f1c9768c16cae75f67"
+    "Cargo.toml": "0ca716f52789e358eaa47d4094f6f64228febbd4a8a66676c17b162d9e764dc7"
   },
   "target_resolves": {
     "base": {
@@ -8941,6 +8941,16 @@
             "tree": "target"
           },
           {
+            "name": "sha1",
+            "package_key": "sha1-0.10.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "shellexpand",
             "package_key": "shellexpand-3.1.2",
             "kind": "normal",
@@ -12489,6 +12499,7 @@
         ],
         "build_dependencies": [],
         "features": [
+          "default",
           "std"
         ]
       },

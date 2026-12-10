@@ -48,6 +48,7 @@ pub struct GithubReadsConfig {
     /// with `If-None-Match`, so an unchanged page answers `304` and spends
     /// no quota. `false` lists every page unconditionally, the off variant.
     pub discovery_conditional: bool,
+    pub raw_base: String,
 }
 
 impl Default for GithubReadsConfig {
@@ -57,6 +58,7 @@ impl Default for GithubReadsConfig {
             git_base: "https://github.com".to_owned(),
             ls_remote_timeout_secs: 60,
             discovery_conditional: true,
+            raw_base: "https://raw.githubusercontent.com".to_owned(),
         }
     }
 }
@@ -269,6 +271,14 @@ impl GitRefReader {
         memo.insert(url, refs.clone());
         Ok(refs)
     }
+
+    pub async fn anonymous_head(&self, org: &str, repo: &str) -> Result<String> {
+        let url = self.url(org, repo);
+        ls_remote(&url, &GitConfigEnv::new(), self.timeout)
+            .await?
+            .head
+            .ok_or_else(|| anyhow::anyhow!("{url}: no HEAD advertised"))
+    }
 }
 
 #[cfg(test)]
@@ -312,18 +322,7 @@ mod tests {
     }
 
     fn git(dir: &std::path::Path, args: &[&str]) {
-        let st = std::process::Command::new("git")
-            .args(args)
-            .current_dir(dir)
-            .env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_AUTHOR_NAME", "t")
-            .env("GIT_AUTHOR_EMAIL", "t@t")
-            .env("GIT_COMMITTER_NAME", "t")
-            .env("GIT_COMMITTER_EMAIL", "t@t")
-            .output()
-            .unwrap();
-        assert!(st.status.success(), "git {args:?}: {st:?}");
+        crate::test_support::git(dir, args);
     }
 
     fn rev(dir: &std::path::Path) -> String {

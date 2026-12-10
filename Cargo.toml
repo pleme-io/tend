@@ -160,6 +160,7 @@ samba = { git = "https://github.com/pleme-io/samba", optional = true }
 # name-constraint bypass is squarely on its trust path.
 async-nats = { version = "0.50", optional = true }
 uuid = { version = "1.10", features = ["v4"], optional = true }
+sha1 = "0.10"
 
 [dev-dependencies]
 tempfile = "3"

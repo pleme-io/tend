@@ -164,39 +164,21 @@ mod tests {
     use std::sync::Arc;
 
     async fn mock(fresh: Arc<AtomicUsize>, not_modified: Arc<AtomicUsize>) -> String {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut sock, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut buf = vec![0u8; 8192];
-                let mut n = 0;
-                while !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
-                    match sock.read(&mut buf[n..]).await {
-                        Ok(0) | Err(_) => break,
-                        Ok(k) => n += k,
-                    }
-                }
-                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
-                let resp = if req.contains("if-none-match: \"e1\"") {
-                    not_modified.fetch_add(1, Ordering::SeqCst);
-                    "HTTP/1.1 304 Not Modified\r\netag: \"e1\"\r\nconnection: close\r\n\r\n"
-                        .to_owned()
-                } else {
-                    fresh.fetch_add(1, Ordering::SeqCst);
-                    let body = r#"[{"name":"b","archived":true},{"name":"a"}]"#;
-                    format!(
-                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\netag: \"e1\"\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                        body.len()
-                    )
-                };
-                let _ = sock.write_all(resp.as_bytes()).await;
+        crate::test_support::serve(move |req| {
+            if req.contains("if-none-match: \"e1\"") {
+                not_modified.fetch_add(1, Ordering::SeqCst);
+                b"HTTP/1.1 304 Not Modified\r\netag: \"e1\"\r\nconnection: close\r\n\r\n".to_vec()
+            } else {
+                fresh.fetch_add(1, Ordering::SeqCst);
+                let body = r#"[{"name":"b","archived":true},{"name":"a"}]"#;
+                format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\netag: \"e1\"\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .into_bytes()
             }
-        });
-        format!("http://{addr}")
+        })
+        .await
     }
 
     #[tokio::test]

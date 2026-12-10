@@ -360,40 +360,19 @@ mod tests {
     /// carrying `Authorization: Bearer <token>` — exactly what GitHub does
     /// (an unauthenticated list omits private repos). Returns the base URL.
     async fn mock_github(token: &'static str) -> String {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
-        tokio::spawn(async move {
-            loop {
-                let Ok((mut sock, _)) = listener.accept().await else {
-                    return;
-                };
-                let mut buf = vec![0u8; 8192];
-                let mut n = 0;
-                while !buf[..n].windows(4).any(|w| w == b"\r\n\r\n") {
-                    match sock.read(&mut buf[n..]).await {
-                        Ok(0) | Err(_) => break,
-                        Ok(k) => n += k,
-                    }
-                }
-                let req = String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase();
-                let authed = req.contains(&format!(
-                    "authorization: bearer {}",
-                    token.to_ascii_lowercase()
-                ));
-                let body = if authed {
-                    r#"[{"name":"private-repo","archived":false},{"name":"public-repo"}]"#
-                } else {
-                    r#"[{"name":"public-repo"}]"#
-                };
-                let resp = format!(
-                    "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-                    body.len()
-                );
-                let _ = sock.write_all(resp.as_bytes()).await;
-            }
-        });
-        format!("http://{addr}")
+        crate::test_support::serve(move |req| {
+            let authed = req.contains(&format!(
+                "authorization: bearer {}",
+                token.to_ascii_lowercase()
+            ));
+            let body = if authed {
+                r#"[{"name":"private-repo","archived":false},{"name":"public-repo"}]"#
+            } else {
+                r#"[{"name":"public-repo"}]"#
+            };
+            crate::test_support::response("200 OK", "application/json", body.as_bytes())
+        })
+        .await
     }
 
     /// Private discovery goes through the resolver: the second chain
