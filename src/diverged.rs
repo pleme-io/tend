@@ -52,7 +52,7 @@ impl Settled {
 
 /// What the daemon does with a clone that has uncommitted changes and is
 /// behind its upstream with no commits of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct DirtyConfig {
     /// Fast-forward beneath the uncommitted changes. git refuses when the
@@ -61,6 +61,11 @@ pub struct DirtyConfig {
     /// Minutes since the newest changed path was written, so a tree an agent
     /// is editing now is never moved under it.
     pub min_idle_minutes: u64,
+    /// When the fast-forward is refused and every changed path is a lock file
+    /// named here, set the changes aside under `refs/tend/set-aside/<time>`
+    /// and fast-forward: a lock is remade by its own command, and the upstream
+    /// has moved it since.
+    pub set_aside_locks: Vec<String>,
 }
 
 impl Default for DirtyConfig {
@@ -68,6 +73,15 @@ impl Default for DirtyConfig {
         Self {
             fast_forward: true,
             min_idle_minutes: 30,
+            set_aside_locks: [
+                "flake.lock",
+                "Cargo.lock",
+                "Cargo.gen.lock",
+                "Bluefile.lock",
+                "Chart.lock",
+            ]
+            .map(String::from)
+            .to_vec(),
         }
     }
 }
@@ -88,12 +102,12 @@ fn now_secs() -> u64 {
 }
 
 pub(crate) fn settle(repo: &Path) -> Option<Settled> {
-    let policy = shared().lock().0;
+    let policy = shared().lock().0.clone();
     settle_with(repo, &policy, now_secs())
 }
 
 pub(crate) fn fast_forward_dirty(repo: &Path) -> bool {
-    let policy = shared().lock().1;
+    let policy = shared().lock().1.clone();
     fast_forward_dirty_with(repo, &policy, now_secs())
 }
 
@@ -112,17 +126,55 @@ pub(crate) fn fast_forward_dirty_with(repo: &Path, policy: &DirtyConfig, now: u6
         return false;
     };
     let listing = String::from_utf8_lossy(&status.stdout);
-    let newest = listing
+    let paths: Vec<&str> = listing
         .split('\0')
         .filter(|e| e.len() > 3)
-        .filter_map(|e| std::fs::symlink_metadata(repo.join(&e[3..])).ok())
+        .map(|e| &e[3..])
+        .collect();
+    let newest = paths
+        .iter()
+        .filter_map(|p| std::fs::symlink_metadata(repo.join(p)).ok())
         .filter_map(|m| m.modified().ok())
         .filter_map(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_secs())
         .max()
         .unwrap_or(0);
-    now.saturating_sub(newest) >= policy.min_idle_minutes.saturating_mul(60)
-        && git_ok(repo, &["merge", "--ff-only", "--quiet", "@{u}"])
+    if now.saturating_sub(newest) < policy.min_idle_minutes.saturating_mul(60) {
+        return false;
+    }
+    git_ok(repo, &["merge", "--ff-only", "--quiet", "@{u}"])
+        || set_aside_locks_then_fast_forward(repo, policy, &paths, now)
+}
+
+fn set_aside_locks_then_fast_forward(
+    repo: &Path,
+    policy: &DirtyConfig,
+    paths: &[&str],
+    now: u64,
+) -> bool {
+    let is_lock = |p: &&str| {
+        let name = p.rsplit('/').next().unwrap_or(p);
+        policy.set_aside_locks.iter().any(|l| l == name)
+    };
+    if paths.is_empty() || !paths.iter().all(is_lock) {
+        return false;
+    }
+    let mut push = vec!["stash", "push", "--quiet", "--include-untracked", "-m", "tend: lock edits set aside for the upstream", "--"];
+    push.extend(paths.iter().copied());
+    if !git_ok(repo, &push) {
+        return false;
+    }
+    let aside = format!("refs/tend/set-aside/{now}");
+    if !git_ok(repo, &["update-ref", &aside, "refs/stash"]) {
+        git_ok(repo, &["stash", "pop", "--quiet"]);
+        return false;
+    }
+    git_ok(repo, &["stash", "drop", "--quiet"]);
+    if git_ok(repo, &["merge", "--ff-only", "--quiet", "@{u}"]) {
+        return true;
+    }
+    git_ok(repo, &["stash", "apply", "--quiet", &aside]);
+    false
 }
 
 fn git_out(repo: &Path, args: &[&str]) -> Option<String> {
@@ -356,6 +408,53 @@ mod tests {
         let ahead = head(&subject);
         assert!(!fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
         assert_eq!(head(&subject), ahead);
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    fn set_aside_refs(repo: &Path) -> Vec<String> {
+        git_out(repo, &["for-each-ref", "--format=%(refname)", "refs/tend/set-aside"])
+            .unwrap_or_default()
+            .lines()
+            .map(String::from)
+            .collect()
+    }
+
+    #[test]
+    fn a_stale_lock_edit_is_set_aside_and_the_clone_fast_forwarded() {
+        let (tmp, subject, pusher) = fixture("lock-aside");
+        write_commit(&pusher, "flake.lock", "{\"v\": 3}\n", "theirs");
+        std::fs::create_dir_all(pusher.join("chart")).unwrap();
+        write_commit(&pusher, "chart/Chart.lock", "theirs\n", "chart lock");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        git(&subject, &["fetch", "-q"]);
+        std::fs::write(subject.join("flake.lock"), "{\"v\": 2}\n").unwrap();
+        git(&subject, &["add", "flake.lock"]);
+        std::fs::create_dir_all(subject.join("chart")).unwrap();
+        std::fs::write(subject.join("chart/Chart.lock"), "ours\n").unwrap();
+        assert!(fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
+        assert_eq!(head(&subject), upstream(&subject));
+        assert_eq!(git_out(&subject, &["status", "--porcelain"]).unwrap(), "");
+        let aside = set_aside_refs(&subject);
+        assert_eq!(aside.len(), 1, "{aside:?}");
+        let kept = git_out(&subject, &["show", &format!("{}:flake.lock", aside[0])]).unwrap();
+        assert_eq!(kept, "{\"v\": 2}");
+        assert_eq!(git_out(&subject, &["stash", "list"]).unwrap(), "");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_lock_edit_beside_another_edit_is_not_set_aside() {
+        let (tmp, subject, pusher) = fixture("lock-mixed");
+        write_commit(&pusher, "flake.lock", "{\"v\": 3}\n", "theirs");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        git(&subject, &["fetch", "-q"]);
+        std::fs::write(subject.join("flake.lock"), "{\"v\": 2}\n").unwrap();
+        std::fs::write(subject.join("a"), "work\n").unwrap();
+        let before = head(&subject);
+        assert!(!fast_forward_dirty_with(&subject, &DirtyConfig::default(), idle()));
+        assert_eq!(head(&subject), before);
+        assert_eq!(std::fs::read_to_string(subject.join("flake.lock")).unwrap(), "{\"v\": 2}\n");
+        assert!(set_aside_refs(&subject).is_empty());
         std::fs::remove_dir_all(&tmp).ok();
     }
 

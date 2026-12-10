@@ -307,7 +307,14 @@
           "$ref": "#/$defs/DirtyConfig",
           "default": {
             "fast_forward": true,
-            "min_idle_minutes": 30
+            "min_idle_minutes": 30,
+            "set_aside_locks": [
+              "flake.lock",
+              "Cargo.lock",
+              "Cargo.gen.lock",
+              "Bluefile.lock",
+              "Chart.lock"
+            ]
           },
           "description": "A clone with uncommitted changes, behind its upstream: fast-forwarded\nbeneath them once they have sat idle, when git can do so safely."
         },
@@ -368,6 +375,20 @@
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "set_aside_locks": {
+          "default": [
+            "flake.lock",
+            "Cargo.lock",
+            "Cargo.gen.lock",
+            "Bluefile.lock",
+            "Chart.lock"
+          ],
+          "description": "When the fast-forward is refused and every changed path is a lock file\nnamed here, set the changes aside under `refs/tend/set-aside/<time>`\nand fast-forward: a lock is remade by its own command, and the upstream\nhas moved it since.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -2143,7 +2164,14 @@
       "default": {
         "dirty": {
           "fast_forward": true,
-          "min_idle_minutes": 30
+          "min_idle_minutes": 30,
+          "set_aside_locks": [
+            "flake.lock",
+            "Cargo.lock",
+            "Cargo.gen.lock",
+            "Bluefile.lock",
+            "Chart.lock"
+          ]
         },
         "diverged": {
           "drop_lock_bumps": true,
