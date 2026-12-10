@@ -208,6 +208,9 @@ pub struct DaemonConfig {
     pub quiet: bool,
     /// Exponential backoff with jitter for a remote whose fetch failed.
     pub fetch_backoff: crate::backoff::FetchBackoffConfig,
+    /// A clean clone whose branch diverged from its upstream: rebased, or its
+    /// stale `flake.lock` bumps dropped, once it has sat diverged long enough.
+    pub diverged: crate::diverged::DivergedConfig,
 }
 
 impl Default for DaemonConfig {
@@ -218,6 +221,7 @@ impl Default for DaemonConfig {
             fetch: true,
             quiet: false,
             fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
+            diverged: crate::diverged::DivergedConfig::default(),
         }
     }
 }
@@ -953,6 +957,7 @@ impl shikumi::TieredConfig for Config {
                 fetch: false,
                 quiet: false,
                 fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
+                diverged: crate::diverged::DivergedConfig::default(),
             },
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),
             prebuild: <PrebuildConfig as shikumi::TieredConfig>::bare(),

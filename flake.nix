@@ -23,6 +23,7 @@
               "github::tests"
               "watch::tests::"
               "schema::"
+              "diverged::"
             ];
           }
           {

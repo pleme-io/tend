@@ -199,6 +199,7 @@ pub(crate) async fn run_with_kanshou(
         crate::gh_auth::credentials().begin_cycle();
         let d = cfg.daemon.clone();
         crate::backoff::configure(d.fetch_backoff);
+        crate::diverged::configure(d.diverged);
         last_daemon = d.clone();
         let max_inflight = cfg.reconcile.max_inflight;
 

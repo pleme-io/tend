@@ -20,6 +20,7 @@ mod config;
 mod config_layers;
 mod daemon;
 mod disk;
+mod diverged;
 mod display;
 mod flags;
 mod gh_auth;

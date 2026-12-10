@@ -1169,20 +1169,6 @@ pub(crate) fn pull_one_repo(
         return Ok(PullOutcome::EmptySkipped);
     }
 
-    if is_dirty(repo_path)? {
-        if !quiet {
-            println!("  dirty (skipped): {repo_label}");
-        }
-        return Ok(PullOutcome::DirtySkipped);
-    }
-
-    if let Some(why) = Unpullable::of(&branch_status(repo_path)?) {
-        if !quiet {
-            println!("  not pullable (skipped, {}): {repo_label}", why.describe());
-        }
-        return Ok(PullOutcome::UnpullableSkipped { why });
-    }
-
     let before = head_sha(repo_path);
 
     // fetch, then fast-forward to the upstream: never a plain `git pull`. A
@@ -1205,7 +1191,21 @@ pub(crate) fn pull_one_repo(
         }
         crate::backoff::note_fetch(repo_path, None);
     }
+
+    if is_dirty(repo_path)? {
+        if !quiet {
+            println!("  dirty (skipped): {repo_label}");
+        }
+        return Ok(PullOutcome::DirtySkipped);
+    }
+
     if let Some(why) = Unpullable::of(&branch_status(repo_path)?) {
+        if matches!(why, Unpullable::Diverged { .. }) {
+            if let Some(settled) = crate::diverged::settle(repo_path) {
+                println!("  {}: {repo_label}", settled.describe());
+                return Ok(PullOutcome::Updated);
+            }
+        }
         if !quiet {
             println!("  not pullable (skipped, {}): {repo_label}", why.describe());
         }

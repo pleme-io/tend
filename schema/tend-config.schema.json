@@ -303,6 +303,15 @@
     "DaemonConfig": {
       "description": "`tend daemon` — sync + pull + watch on an interval.",
       "properties": {
+        "diverged": {
+          "$ref": "#/$defs/DivergedConfig",
+          "default": {
+            "drop_lock_bumps": true,
+            "enabled": true,
+            "min_age_hours": 24
+          },
+          "description": "A clean clone whose branch diverged from its upstream: rebased, or its\nstale `flake.lock` bumps dropped, once it has sat diverged long enough."
+        },
         "fetch": {
           "default": true,
           "description": "Plain `git fetch --all --prune` each cycle. Only takes effect when\n`pull` is false (pull already fetches).",
@@ -361,6 +370,29 @@
         "free_goal_pct": {
           "default": 0,
           "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "DivergedConfig": {
+      "description": "What the daemon does with a clean clone whose branch has commits of its\nown and is behind its upstream: a fast-forward is refused, so without this\nthe clone stays behind and is never brought up to date.",
+      "properties": {
+        "drop_lock_bumps": {
+          "default": true,
+          "description": "When the rebase conflicts and every local-only commit changes only\n`flake.lock`, drop them: a lock bump is remade by its own command, and\nthe upstream has moved the lock since.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": true,
+          "description": "Rebase a diverged clone onto its upstream. Off leaves it as it is.",
+          "type": "boolean"
+        },
+        "min_age_hours": {
+          "default": 24,
+          "description": "Hours since the newest local-only commit before the clone is touched,\nso a commit an agent is about to push is never rewritten under it.",
+          "format": "uint64",
           "minimum": 0,
           "type": "integer"
         }
@@ -2083,6 +2115,11 @@
     "daemon": {
       "$ref": "#/$defs/DaemonConfig",
       "default": {
+        "diverged": {
+          "drop_lock_bumps": true,
+          "enabled": true,
+          "min_age_hours": 24
+        },
         "fetch": true,
         "fetch_backoff": {
           "base_secs": 300,

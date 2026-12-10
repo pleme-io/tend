@@ -1,0 +1,271 @@
+use std::path::Path;
+use std::process::Command;
+use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use parking_lot::Mutex;
+use serde::{Deserialize, Serialize};
+
+/// What the daemon does with a clean clone whose branch has commits of its
+/// own and is behind its upstream: a fast-forward is refused, so without this
+/// the clone stays behind and is never brought up to date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct DivergedConfig {
+    /// Rebase a diverged clone onto its upstream. Off leaves it as it is.
+    pub enabled: bool,
+    /// Hours since the newest local-only commit before the clone is touched,
+    /// so a commit an agent is about to push is never rewritten under it.
+    pub min_age_hours: u64,
+    /// When the rebase conflicts and every local-only commit changes only
+    /// `flake.lock`, drop them: a lock bump is remade by its own command, and
+    /// the upstream has moved the lock since.
+    pub drop_lock_bumps: bool,
+}
+
+impl Default for DivergedConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            min_age_hours: 24,
+            drop_lock_bumps: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Settled {
+    Rebased,
+    DroppedLockBumps { commits: Vec<String> },
+}
+
+impl Settled {
+    pub(crate) fn describe(&self) -> String {
+        match self {
+            Self::Rebased => "rebased onto its upstream".to_string(),
+            Self::DroppedLockBumps { commits } => {
+                format!("dropped stale flake.lock bumps {}", commits.join(" "))
+            }
+        }
+    }
+}
+
+fn shared() -> &'static Mutex<DivergedConfig> {
+    static SHARED: OnceLock<Mutex<DivergedConfig>> = OnceLock::new();
+    SHARED.get_or_init(|| Mutex::new(DivergedConfig::default()))
+}
+
+pub(crate) fn configure(policy: DivergedConfig) {
+    *shared().lock() = policy;
+}
+
+pub(crate) fn settle(repo: &Path) -> Option<Settled> {
+    let policy = *shared().lock();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    settle_with(repo, &policy, now)
+}
+
+fn git_out(repo: &Path, args: &[&str]) -> Option<String> {
+    let out = Command::new("git")
+        .args(args)
+        .current_dir(repo)
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn git_ok(repo: &Path, args: &[&str]) -> bool {
+    Command::new("git")
+        .args(args)
+        .current_dir(repo)
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+pub(crate) fn settle_with(repo: &Path, policy: &DivergedConfig, now: u64) -> Option<Settled> {
+    if !policy.enabled {
+        return None;
+    }
+    let newest: u64 = git_out(repo, &["log", "-1", "--format=%ct", "@{u}..HEAD"])?
+        .parse()
+        .ok()?;
+    if now.saturating_sub(newest) < policy.min_age_hours.saturating_mul(3600) {
+        return None;
+    }
+    if git_ok(repo, &["-c", "core.hooksPath=/dev/null", "rebase", "--quiet", "@{u}"]) {
+        return Some(Settled::Rebased);
+    }
+    git_ok(repo, &["rebase", "--abort"]);
+    if !policy.drop_lock_bumps {
+        return None;
+    }
+    let files = git_out(repo, &["log", "--format=", "--name-only", "@{u}..HEAD"])?;
+    let mut touched = files.lines().filter(|l| !l.is_empty()).peekable();
+    touched.peek()?;
+    if !touched.all(|f| f == "flake.lock") {
+        return None;
+    }
+    let commits: Vec<String> = git_out(repo, &["rev-list", "@{u}..HEAD"])?
+        .lines()
+        .map(|s| s.chars().take(12).collect())
+        .collect();
+    git_ok(repo, &["reset", "--quiet", "--hard", "@{u}"])
+        .then_some(Settled::DroppedLockBumps { commits })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn git(repo: &Path, args: &[&str]) {
+        let status = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .status()
+            .unwrap();
+        assert!(status.success(), "git {args:?} failed in {}", repo.display());
+    }
+
+    fn write_commit(repo: &Path, file: &str, content: &str, msg: &str) {
+        std::fs::write(repo.join(file), content).unwrap();
+        git(repo, &["add", "."]);
+        git(repo, &["commit", "-q", "--no-verify", "-m", msg]);
+    }
+
+    fn head(repo: &Path) -> String {
+        git_out(repo, &["rev-parse", "HEAD"]).unwrap()
+    }
+
+    fn upstream(repo: &Path) -> String {
+        git_out(repo, &["rev-parse", "@{u}"]).unwrap()
+    }
+
+    fn configure_identity(repo: &Path) {
+        git(repo, &["config", "user.email", "t@t"]);
+        git(repo, &["config", "user.name", "t"]);
+        git(repo, &["config", "commit.gpgsign", "false"]);
+    }
+
+    fn fixture(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!("tend-diverged-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&tmp).ok();
+        std::fs::create_dir_all(&tmp).unwrap();
+        let upstream = tmp.join("upstream.git");
+        git(&tmp, &["init", "-q", "--bare", "-b", "main", upstream.to_str().unwrap()]);
+        let seed = tmp.join("seed");
+        git(&tmp, &["clone", "-q", upstream.to_str().unwrap(), "seed"]);
+        configure_identity(&seed);
+        write_commit(&seed, "flake.lock", "{\"v\": 1}\n", "seed");
+        write_commit(&seed, "a", "1\n", "seed a");
+        git(&seed, &["push", "-q", "origin", "main"]);
+        git(&tmp, &["clone", "-q", upstream.to_str().unwrap(), "subject"]);
+        let subject = tmp.join("subject");
+        configure_identity(&subject);
+        (tmp, subject, seed)
+    }
+
+    fn diverge(subject: &Path, pusher: &Path, file: &str, ours: &str, theirs: &str) {
+        write_commit(pusher, file, theirs, "theirs");
+        git(pusher, &["push", "-q", "origin", "main"]);
+        write_commit(subject, file, ours, "ours");
+        git(subject, &["fetch", "-q"]);
+    }
+
+    fn stale() -> DivergedConfig {
+        DivergedConfig {
+            min_age_hours: 0,
+            ..DivergedConfig::default()
+        }
+    }
+
+    fn later() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 10
+    }
+
+    #[test]
+    fn a_stale_divergence_that_rebases_cleanly_is_rebased_onto_its_upstream() {
+        let (tmp, subject, pusher) = fixture("rebase");
+        write_commit(&pusher, "b", "2\n", "theirs");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        write_commit(&subject, "c", "3\n", "ours");
+        git(&subject, &["fetch", "-q"]);
+        assert_eq!(settle_with(&subject, &stale(), later()), Some(Settled::Rebased));
+        assert_eq!(
+            git_out(&subject, &["rev-list", "--count", "HEAD..@{u}"]).unwrap(),
+            "0"
+        );
+        assert!(subject.join("c").exists() && subject.join("b").exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_stale_lock_bump_that_conflicts_is_dropped_for_the_upstream() {
+        let (tmp, subject, pusher) = fixture("lock");
+        diverge(&subject, &pusher, "flake.lock", "{\"v\": 2}\n", "{\"v\": 3}\n");
+        let settled = settle_with(&subject, &stale(), later());
+        assert!(
+            matches!(settled, Some(Settled::DroppedLockBumps { ref commits }) if commits.len() == 1),
+            "{settled:?}"
+        );
+        assert_eq!(head(&subject), upstream(&subject));
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_conflicting_commit_that_is_not_a_lock_bump_is_kept() {
+        let (tmp, subject, pusher) = fixture("keep");
+        diverge(&subject, &pusher, "a", "ours\n", "theirs\n");
+        let before = head(&subject);
+        assert_eq!(settle_with(&subject, &stale(), later()), None);
+        assert_eq!(head(&subject), before);
+        assert!(!subject.join(".git/rebase-merge").exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_fresh_divergence_and_a_disabled_policy_are_left_alone() {
+        let (tmp, subject, pusher) = fixture("fresh");
+        diverge(&subject, &pusher, "flake.lock", "{\"v\": 2}\n", "{\"v\": 3}\n");
+        let before = head(&subject);
+        assert_eq!(
+            settle_with(&subject, &DivergedConfig::default(), later()),
+            None
+        );
+        let off = DivergedConfig {
+            enabled: false,
+            ..stale()
+        };
+        assert_eq!(settle_with(&subject, &off, later()), None);
+        assert_eq!(head(&subject), before);
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_dirty_or_diverged_clone_is_fetched_by_the_pull() {
+        let (tmp, subject, pusher) = fixture("fetch");
+        std::fs::write(subject.join("a"), "edited\n").unwrap();
+        write_commit(&pusher, "b", "2\n", "theirs");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        assert_eq!(
+            crate::sync::pull_one_repo(&subject, true, "s").unwrap(),
+            crate::sync::PullOutcome::DirtySkipped
+        );
+        assert_eq!(upstream(&subject), head(&pusher), "a dirty clone was not fetched");
+        git(&subject, &["checkout", "-q", "--", "a"]);
+        write_commit(&subject, "c", "3\n", "ours");
+        write_commit(&pusher, "d", "4\n", "theirs again");
+        git(&pusher, &["push", "-q", "origin", "main"]);
+        let _ = crate::sync::pull_one_repo(&subject, true, "s").unwrap();
+        assert_eq!(upstream(&subject), head(&pusher), "a diverged clone was not fetched");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+}
