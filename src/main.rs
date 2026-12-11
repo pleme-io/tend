@@ -687,6 +687,11 @@ enum AgentScratchAction {
         purpose: Option<String>,
         #[arg(long, help = "Owner id (default: $CLAUDE_CODE_SESSION_ID, else $USER)")]
         owner: Option<String>,
+        #[arg(
+            long,
+            help = "Mark an existing <root>/<name>/ whose marker is absent or does not read; a marker that reads is left as it is"
+        )]
+        adopt: bool,
         #[arg(long)]
         settings: Option<PathBuf>,
     },
@@ -972,6 +977,7 @@ async fn main() -> Result<()> {
                     ttl_hours,
                     purpose,
                     owner,
+                    adopt,
                     settings,
                 } => {
                     let declared =
@@ -986,7 +992,11 @@ async fn main() -> Result<()> {
                         ttl_hours: ttl_hours.unwrap_or(declared.settings.default_ttl_hours),
                         purpose,
                     };
-                    let dir = agent_scratch::create(&declared.settings, &name, &marker)?;
+                    let dir = if adopt {
+                        agent_scratch::adopt(&declared.settings, &name, &marker)?
+                    } else {
+                        agent_scratch::create(&declared.settings, &name, &marker)?
+                    };
                     println!("{}", dir.display());
                     return Ok(());
                 }

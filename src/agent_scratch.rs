@@ -851,6 +851,31 @@ pub fn run(declared: &Declared, mode: Mode, now: SystemTime, host: &Host<'_>) ->
 /// The name is not one plain path segment, the root is not usable, or the
 /// directory or its marker cannot be written.
 pub fn create(settings: &Settings, name: &str, marker: &Marker) -> Result<PathBuf> {
+    let dir = scratch_dir(settings, name)?;
+    std::fs::create_dir(&dir).map_err(|e| anyhow!("{}: {e}", dir.display()))?;
+    std::fs::write(dir.join(MARKER), render_marker(marker))?;
+    Ok(dir)
+}
+
+#[allow(clippy::missing_errors_doc)]
+pub fn adopt(settings: &Settings, name: &str, marker: &Marker) -> Result<PathBuf> {
+    let dir = scratch_dir(settings, name)?;
+    let meta = std::fs::symlink_metadata(&dir).map_err(|e| anyhow!("{}: {e}", dir.display()))?;
+    if !meta.file_type().is_dir() {
+        return Err(anyhow!("{} is not a directory", dir.display()));
+    }
+    if let MarkerRead::Valid(m) = read_marker(&dir) {
+        return Err(anyhow!(
+            "{} already carries a marker that reads (owner {}); left as it is",
+            dir.display(),
+            m.owner
+        ));
+    }
+    write_atomic(&dir.join(MARKER), render_marker(marker).as_bytes())?;
+    Ok(dir)
+}
+
+fn scratch_dir(settings: &Settings, name: &str) -> Result<PathBuf> {
     let plain_name = !name.is_empty()
         && !name.starts_with('.')
         && name
@@ -869,10 +894,7 @@ pub fn create(settings: &Settings, name: &str, marker: &Marker) -> Result<PathBu
         RootState::Refused { why } => anyhow!("{}: {why}", settings.root),
         RootState::Seen => anyhow!("unreachable"),
     })?;
-    let dir = root.join(name);
-    std::fs::create_dir(&dir).map_err(|e| anyhow!("{}: {e}", dir.display()))?;
-    std::fs::write(dir.join(MARKER), render_marker(marker))?;
-    Ok(dir)
+    Ok(root.join(name))
 }
 
 pub(crate) fn snapshot_path() -> PathBuf {
@@ -1563,5 +1585,52 @@ mod tests {
             10 * HOUR
         )));
         assert!(t.contains("tend_agent_scratch_count 1"));
+    }
+
+    #[test]
+    fn adopt_rewrites_a_hand_written_marker_in_the_form_the_reclaim_reads() {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path().join("root");
+        std::fs::create_dir_all(&root).unwrap();
+        let s = settings(&root, &[]);
+        let m = Marker {
+            owner: "audit-spine".into(),
+            created_unix: now_s(),
+            ttl_hours: 168,
+            purpose: None,
+        };
+        for (name, hand) in [
+            (
+                "keyvalue",
+                "owner=audit-spine\ncreated=2026-12-11T00:30Z\nttl=7d\n",
+            ),
+            ("empty", ""),
+        ] {
+            let dir = root.join(name);
+            std::fs::create_dir(&dir).unwrap();
+            std::fs::write(dir.join(MARKER), hand).unwrap();
+            std::fs::write(dir.join("work"), "kept").unwrap();
+            assert!(matches!(read_marker(&dir), MarkerRead::Bad(_)), "{name}");
+            assert_eq!(adopt(&s, name, &m).unwrap(), dir);
+            assert_eq!(read_marker(&dir), MarkerRead::Valid(m.clone()), "{name}");
+            assert_eq!(std::fs::read_to_string(dir.join("work")).unwrap(), "kept");
+        }
+        let unmarked = root.join("unmarked");
+        std::fs::create_dir(&unmarked).unwrap();
+        adopt(&s, "unmarked", &m).unwrap();
+        assert_eq!(read_marker(&unmarked), MarkerRead::Valid(m.clone()));
+
+        let other = Marker {
+            owner: "someone-else".into(),
+            ..m.clone()
+        };
+        assert!(adopt(&s, "keyvalue", &other).is_err());
+        assert_eq!(
+            read_marker(&root.join("keyvalue")),
+            MarkerRead::Valid(m.clone())
+        );
+        assert!(adopt(&s, "absent", &m).is_err());
+        assert!(!root.join("absent").exists());
+        assert!(adopt(&s, "../escape", &m).is_err());
     }
 }
