@@ -46,6 +46,7 @@
 //! still only-mitigated: it is reported (audit log + `Degradations` at the
 //! discovery sites), not made unrepresentable.
 
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -259,6 +260,61 @@ pub(crate) fn token() -> Option<GithubToken> {
     credentials().token()
 }
 
+fn scoped_slot() -> &'static Mutex<HashMap<String, Arc<GithubCredentials>>> {
+    static SLOT: OnceLock<Mutex<HashMap<String, Arc<GithubCredentials>>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub(crate) fn install_scoped(scoped: &[(String, Vec<GithubAuth>)]) {
+    let mut guard = scoped_slot().lock().unwrap_or_else(PoisonError::into_inner);
+    let mut next = HashMap::new();
+    for (owner, sources) in scoped {
+        let fresh = GithubCredentials::new(sources, process_resolver());
+        let key = owner.to_ascii_lowercase();
+        let kept = guard
+            .get(&key)
+            .filter(|cur| same_auth(cur.auth(), fresh.auth()))
+            .cloned();
+        next.insert(key, kept.unwrap_or_else(|| Arc::new(fresh)));
+    }
+    *guard = next;
+}
+
+pub(crate) fn pick(
+    scoped: &HashMap<String, Arc<GithubCredentials>>,
+    global: Arc<GithubCredentials>,
+    owner: &str,
+) -> Arc<GithubCredentials> {
+    scoped
+        .get(&owner.to_ascii_lowercase())
+        .cloned()
+        .unwrap_or(global)
+}
+
+pub(crate) fn credentials_for(owner: &str) -> Arc<GithubCredentials> {
+    let scoped = scoped_slot().lock().unwrap_or_else(PoisonError::into_inner);
+    pick(&scoped, credentials(), owner)
+}
+
+pub(crate) fn token_for(owner: &str) -> Option<GithubToken> {
+    credentials_for(owner).token()
+}
+
+pub(crate) fn owner_of_url(url: &str) -> Option<&str> {
+    url.strip_prefix("https://github.com/")?
+        .split('/')
+        .next()
+        .filter(|o| !o.is_empty())
+}
+
+pub(crate) fn begin_cycle() {
+    credentials().begin_cycle();
+    let scoped = scoped_slot().lock().unwrap_or_else(PoisonError::into_inner);
+    for c in scoped.values() {
+        c.begin_cycle();
+    }
+}
+
 /// Git config authenticating `https://github.com/` for ONE child process.
 ///
 /// shikumi's `git_extraheader()` renderer, carried by tend's
@@ -296,6 +352,28 @@ pub(crate) mod tests {
     }
 
     static COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+    #[test]
+    fn a_workspace_scoped_chain_answers_for_its_owner_only() {
+        const SCOPED: &str = "ghp_TENDSCOPEDTOKEN000000000000000000";
+        let global = Arc::new(creds(&[literal(TOKEN)]));
+        let mut scoped = HashMap::new();
+        scoped.insert("akeylesslabs".to_owned(), Arc::new(creds(&[literal(SCOPED)])));
+        let for_akl = pick(&scoped, Arc::clone(&global), "AkeylessLabs").token().unwrap();
+        assert_eq!(for_akl.expose_for_header(), SCOPED);
+        let for_pleme = pick(&scoped, Arc::clone(&global), "pleme-io").token().unwrap();
+        assert_eq!(for_pleme.expose_for_header(), TOKEN);
+    }
+
+    #[test]
+    fn the_owner_of_a_clone_url_is_its_first_path_segment() {
+        assert_eq!(
+            owner_of_url("https://github.com/akeylesslabs/helm-charts.git"),
+            Some("akeylesslabs")
+        );
+        assert_eq!(owner_of_url("git@github.com:akeylesslabs/x.git"), None);
+        assert_eq!(owner_of_url("https://github.com/"), None);
+    }
 
     #[test]
     fn a_chain_answers_from_the_first_source_that_yields() {

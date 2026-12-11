@@ -2591,7 +2591,7 @@ async fn run_flake_update_daemon(
 
         let cycle = match loader.load() {
             Ok(cfg) => {
-                gh_auth::credentials().begin_cycle();
+                gh_auth::begin_cycle();
                 let (min, max, quiet) = pacing(&cfg.flake_update_daemon);
                 (
                     min,

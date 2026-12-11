@@ -695,7 +695,11 @@ fn github_clone_auth(url: &str) -> GitConfigEnv {
     if !url.starts_with("https://github.com/") {
         return GitConfigEnv::new();
     }
-    match crate::gh_auth::token() {
+    let token = match crate::gh_auth::owner_of_url(url) {
+        Some(owner) => crate::gh_auth::token_for(owner),
+        None => crate::gh_auth::token(),
+    };
+    match token {
         Some(token) => crate::gh_auth::git_auth(&token),
         None => GitConfigEnv::new(),
     }

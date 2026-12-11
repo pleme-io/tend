@@ -150,7 +150,7 @@ pub(crate) async fn run_with_kanshou(
                 };
             let audit = crate::audit::AuditLog::default_path();
             while hup.recv().await.is_some() {
-                crate::gh_auth::credentials().begin_cycle();
+                crate::gh_auth::begin_cycle();
                 kstate.token_reloads.fetch_add(1, Ordering::Relaxed);
                 kstate
                     .token_last_reload_unix_ms
@@ -196,7 +196,7 @@ pub(crate) async fn run_with_kanshou(
         };
         // Once per reconcile: walk the credential chain fresh and record
         // which source answered (audit log), never the token.
-        crate::gh_auth::credentials().begin_cycle();
+        crate::gh_auth::begin_cycle();
         let d = cfg.daemon.clone();
         crate::backoff::configure(d.fetch_backoff);
         crate::diverged::configure(d.diverged.clone(), d.dirty.clone());

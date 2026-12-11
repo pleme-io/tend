@@ -416,6 +416,8 @@ pub struct Workspace {
     pub push_ahead: bool,
     #[serde(default)]
     pub conditions: crate::conditions::ConditionsConfig,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub github_auth: Option<GithubAuthSources>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -1039,6 +1041,7 @@ impl shikumi::TieredConfig for Workspace {
             pr_skill: None,
             push_ahead: false,
             conditions: crate::conditions::ConditionsConfig::off(),
+            github_auth: None,
         }
     }
     fn prescribed_default() -> Self {
@@ -1062,6 +1065,7 @@ impl shikumi::TieredConfig for Workspace {
             pr_skill: None,
             push_ahead: false,
             conditions: crate::conditions::ConditionsConfig::default(),
+            github_auth: None,
         }
     }
 }
@@ -1194,6 +1198,20 @@ impl shikumi::TieredConfig for FlakeRefreshConfig {
 }
 
 impl Config {
+    pub(crate) fn scoped_github_auth(&self) -> Vec<(String, Vec<shikumi::github::GithubAuth>)> {
+        self.workspaces
+            .iter()
+            .filter_map(|ws| {
+                ws.github_auth.as_ref().map(|auth| {
+                    (
+                        ws.org.clone().unwrap_or_else(|| ws.name.clone()),
+                        auth.0.clone(),
+                    )
+                })
+            })
+            .collect()
+    }
+
     /// Resolve the config from exactly one file over the computed defaults
     /// — no discovery, no env, no flags. Strict: an unknown key is refused.
     ///
@@ -1304,6 +1322,7 @@ impl Config {
                 pr_skill: None,
                 push_ahead: false,
                 conditions: crate::conditions::ConditionsConfig::default(),
+                github_auth: None,
             }],
         };
         serde_yaml_ng::to_string(&config).context("serializing starter config")
@@ -1335,6 +1354,7 @@ impl Workspace {
             pr_skill: None,
             push_ahead: false,
             conditions: crate::conditions::ConditionsConfig::off(),
+            github_auth: None,
         }
     }
 

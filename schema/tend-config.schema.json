@@ -2069,6 +2069,16 @@
           "default": {},
           "type": "object"
         },
+        "github_auth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GithubAuthSources"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "name": {
           "type": "string"
         },

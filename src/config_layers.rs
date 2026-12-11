@@ -211,6 +211,7 @@ impl ConfigLoader {
     pub(crate) fn load_resolved(&self) -> Result<ProgressiveResolution<Config>> {
         let resolved = self.resolve()?;
         crate::gh_auth::install(&resolved.value().github_auth.0);
+        crate::gh_auth::install_scoped(&resolved.value().scoped_github_auth());
         crate::git_refs::install(&resolved.value().github_reads);
         Ok(resolved)
     }
@@ -540,6 +541,24 @@ mod tests {
             cfg.daemon.interval, 300,
             "keys the file omits take the defaults"
         );
+    }
+
+    #[test]
+    fn a_workspace_github_auth_is_scoped_to_its_owner() {
+        let file = temp(
+            "ws-auth.yaml",
+            "workspaces:\n  - name: akl\n    org: akeylesslabs\n    base_dir: /w/akl\n    \
+             github_auth:\n      - token: {file: /run/akl-token}\n  - name: pleme-io\n    base_dir: /w/p\n",
+        );
+        let cfg =
+            ConfigLoader::hermetic(Some(file), args(&[], &[]), vec![], serde_json::Value::Null)
+                .resolve()
+                .unwrap()
+                .into_value();
+        let scoped = cfg.scoped_github_auth();
+        assert_eq!(scoped.len(), 1);
+        assert_eq!(scoped[0].0, "akeylesslabs");
+        assert_eq!(scoped[0].1[0].kind().as_str(), "token");
     }
 
     #[test]

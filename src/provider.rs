@@ -9,8 +9,8 @@ pub(crate) const GITHUB_API: &str = "https://api.github.com";
 
 /// A REST client authenticated by the configured `github_auth` chain
 /// (unauthenticated when no source yields a token — the public floor).
-fn github_client() -> Result<todoku::GitHubClient, todoku::TodokuError> {
-    crate::gh_auth::credentials().todoku_client(GITHUB_API)
+fn github_client(org: &str) -> Result<todoku::GitHubClient, todoku::TodokuError> {
+    crate::gh_auth::credentials_for(org).todoku_client(GITHUB_API)
 }
 
 /// Cached wrapper around `discover_github_repos`.
@@ -105,7 +105,7 @@ pub async fn discover_answered(org: &str, refresh: bool) -> DiscoveryAnswer<Vec<
 /// [`crate::reach::classify`] instead of being flattened into `anyhow`.
 async fn discover_github_repos_classified(org: &str) -> Result<Vec<String>, Denial> {
     if crate::git_refs::installed().discovery_conditional {
-        let token = crate::gh_auth::token().map(|t| t.expose_for_header().to_owned());
+        let token = crate::gh_auth::token_for(org).map(|t| t.expose_for_header().to_owned());
         let lister = crate::conditional_list::ConditionalLister::new(GITHUB_API, token)
             .map_err(|e| crate::reach::classify(org, &e))?;
         let path = crate::conditional_list::etag_path(org);
@@ -115,7 +115,7 @@ async fn discover_github_repos_classified(org: &str) -> Result<Vec<String>, Deni
         return Ok(names);
     }
     // Building the client failed, so we never asked anything.
-    let client = github_client().map_err(|e| crate::reach::classify(org, &e))?;
+    let client = github_client(org).map_err(|e| crate::reach::classify(org, &e))?;
     discover_with(&client, org).await
 }
 
@@ -240,7 +240,7 @@ pub async fn discover_github_repo_states_cached(
 pub async fn discover_github_repo_states(org: &str) -> Result<Vec<RepoState>> {
     use todoku::{GitHubApi, OwnerType};
 
-    let client = github_client().context("building GitHub client")?;
+    let client = github_client(org).context("building GitHub client")?;
 
     let raw = match client.list_repos(org, OwnerType::Org).await {
         Ok(r) => r,
@@ -273,7 +273,7 @@ pub async fn discover_github_repo_states(org: &str) -> Result<Vec<RepoState>> {
 pub async fn discover_github_repos(org: &str) -> Result<Vec<String>> {
     use todoku::{GitHubApi, OwnerType};
 
-    let client = github_client().context("building GitHub client")?;
+    let client = github_client(org).context("building GitHub client")?;
 
     // Try org endpoint first, then user endpoint on 404
     match client.list_repos(org, OwnerType::Org).await {
