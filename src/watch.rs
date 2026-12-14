@@ -1107,27 +1107,28 @@ pub async fn run_watch_cycle(
                 if refresh_cfg.staleness_check {
                     let flake_lock_path = repo_dir.join("flake.lock");
                     if flake_lock_path.exists() {
-                        match check_flake_staleness(
-                            &flake_lock_path,
-                            &base_dir,
-                            &refresh_cfg.branch,
-                        ) {
+                        match check_flake_staleness(&flake_lock_path, &base_dir) {
                             // ── ★ UNDETERMINED MUST NOT BACK OFF ────────
                             // This arm bumps an exponential backoff toward a
                             // 24-hour ceiling. Reaching it because NOTHING
                             // could be compared is the worst outcome: the
                             // loop goes quietest exactly when it is blindest.
-                            Ok(Staleness::Undetermined { unresolved }) => {
+                            Ok(Staleness::Undetermined {
+                                unresolved,
+                                compared,
+                            }) => {
                                 if !quiet {
-                                    display::print_flake_refresh_error(
+                                    display::print_flake_refresh_skip(
                                         repo_name,
                                         &format!(
-                                            "staleness UNDETERMINED — {unresolved} input(s) \
-                                             unresolvable, none compared; not backing off"
+                                            "{unresolved} input(s) not comparable, \
+                                             {compared} compared; updating, not backing off"
                                         ),
                                     );
                                 }
-                                errors += 1;
+                                if compared == 0 {
+                                    errors += 1;
+                                }
                             }
                             Ok(Staleness::Fresh { .. }) => {
                                 // All inputs are fresh — skip update, record timestamp, bump backoff
@@ -1684,79 +1685,6 @@ fn parse_flake_lock_input(
     Ok((rev, owner, repo))
 }
 
-/// Parsed flake input info from flake.lock.
-struct FlakeLockInput {
-    owner: String,
-    repo: String,
-    locked_rev: String,
-}
-
-/// Parse ALL GitHub-type inputs from a flake.lock file.
-/// Returns a list of (owner, repo, locked_rev) for inputs that are GitHub repos.
-/// Silently skips inputs using `follows` or non-GitHub sources.
-fn parse_all_flake_lock_inputs(flake_lock_path: &Path) -> Result<Vec<FlakeLockInput>> {
-    let content = std::fs::read_to_string(flake_lock_path)
-        .with_context(|| format!("reading {}", flake_lock_path.display()))?;
-    let lock: serde_json::Value = serde_json::from_str(&content)
-        .with_context(|| format!("parsing {}", flake_lock_path.display()))?;
-
-    let root_inputs = lock
-        .pointer("/root/inputs")
-        .or_else(|| lock.pointer("/nodes/root/inputs"));
-
-    let root_inputs = match root_inputs {
-        Some(v) => v,
-        None => return Ok(vec![]),
-    };
-
-    let inputs_obj = match root_inputs.as_object() {
-        Some(o) => o,
-        None => return Ok(vec![]),
-    };
-
-    let mut result = Vec::new();
-
-    for (_input_name, node_ref) in inputs_obj {
-        // Skip follows (arrays)
-        let node_name = match node_ref {
-            serde_json::Value::String(s) => s.as_str(),
-            _ => continue,
-        };
-
-        let locked = match lock.pointer(&format!("/nodes/{node_name}/locked")) {
-            Some(v) => v,
-            None => continue,
-        };
-
-        // Only handle GitHub-type inputs
-        let lock_type = locked.get("type").and_then(|v| v.as_str()).unwrap_or("");
-        if lock_type != "github" {
-            continue;
-        }
-
-        let rev = match locked.get("rev").and_then(|v| v.as_str()) {
-            Some(r) => r,
-            None => continue,
-        };
-        let owner = match locked.get("owner").and_then(|v| v.as_str()) {
-            Some(o) => o,
-            None => continue,
-        };
-        let repo = match locked.get("repo").and_then(|v| v.as_str()) {
-            Some(r) => r,
-            None => continue,
-        };
-
-        result.push(FlakeLockInput {
-            owner: owner.to_string(),
-            repo: repo.to_string(),
-            locked_rev: rev.to_string(),
-        });
-    }
-
-    Ok(result)
-}
-
 /// Check if any flake input is stale by comparing locked revs against local git refs.
 ///
 /// For inputs whose repos are cloned locally (in `base_dir`), checks
@@ -1784,75 +1712,63 @@ pub(crate) enum Staleness {
     /// Every input was COMPARED and none had moved.
     Fresh { compared: usize },
     /// Nothing could be compared — no verdict.
-    Undetermined { unresolved: usize },
+    Undetermined { unresolved: usize, compared: usize },
 }
 
-fn check_flake_staleness(
-    flake_lock_path: &Path,
-    base_dir: &Path,
-    default_branch: &str,
-) -> Result<Staleness> {
-    let inputs = parse_all_flake_lock_inputs(flake_lock_path)?;
-
-    // A lock with no inputs has nothing to be stale ABOUT — genuinely
-    // fresh, and honest about the zero.
-    if inputs.is_empty() {
+fn check_flake_staleness(flake_lock_path: &Path, base_dir: &Path) -> Result<Staleness> {
+    let content = std::fs::read_to_string(flake_lock_path)
+        .with_context(|| format!("reading {}", flake_lock_path.display()))?;
+    let roots = crate::flake_lock::ExtendedLockFile::parse(&content)?.root_input_nodes();
+    if roots.is_empty() {
         return Ok(Staleness::Fresh { compared: 0 });
     }
-
+    let lock = crate::flake_lock::FlakeLock::parse(&content)?;
     let mut compared = 0usize;
-    for input in &inputs {
-        // Try local repo first (zero network)
-        let local_repo = base_dir.join(&input.repo);
-        let upstream_rev = if local_repo.join(".git").exists() {
-            // Check local remote ref (already fresh from git fetch)
-            let mut rp = std::process::Command::new("git");
-            rp.args([
-                "rev-parse",
-                &format!("refs/remotes/origin/{default_branch}"),
-            ])
-            .current_dir(&local_repo);
-            // "Local" is not a guarantee of fast: a wedged NFS mount or a
-            // stuck index lock hangs rev-parse just as well as a network call.
-            let output = run_bounded_sync(rp, 30, "git rev-parse");
-
-            match output {
-                Ok(o) if o.status.success() => {
-                    String::from_utf8_lossy(&o.stdout).trim().to_string()
-                }
-                _ => continue, // Can't resolve — skip this input
-            }
-        } else {
-            // External repo — use git ls-remote (1 network call)
-            let url = format!("https://github.com/{}/{}", input.owner, input.repo);
-            let mut lsr = std::process::Command::new("git");
-            lsr.args(["ls-remote", "--heads", &url, default_branch]);
-            // Network. A hang here stalls the whole staleness sweep.
-            let output = run_bounded_sync(lsr, 60, "git ls-remote").map_err(std::io::Error::other);
-
-            match output {
-                Ok(o) if o.status.success() => {
-                    let stdout = String::from_utf8_lossy(&o.stdout);
-                    match stdout.split_whitespace().next() {
-                        Some(sha) => sha.to_string(),
-                        None => continue,
-                    }
-                }
-                _ => continue, // Can't resolve — skip this input
-            }
+    for (name, _) in &roots {
+        let Some(input) = lock.locked_input(name) else {
+            continue;
         };
-
-        // We resolved this input's upstream — it counts toward the
-        // denominator whether or not it moved.
+        let Some(upstream) = upstream_rev(input, base_dir) else {
+            continue;
+        };
         compared += 1;
-        if upstream_rev != input.locked_rev {
+        if upstream != input.rev {
             return Ok(Staleness::Stale);
         }
     }
+    Ok(no_movement_verdict(compared, roots.len()))
+}
 
-    // Reached the end without finding movement. That is only "fresh" if
-    // something was actually compared.
-    Ok(no_movement_verdict(compared, inputs.len()))
+pub(crate) fn upstream_head_ref(input: &crate::flake_lock::LockedInput) -> String {
+    format!("refs/heads/{}", input.tracked_ref)
+}
+
+fn upstream_rev(input: &crate::flake_lock::LockedInput, base_dir: &Path) -> Option<String> {
+    let local_repo = base_dir.join(&input.repo);
+    if local_repo.join(".git").exists() {
+        let mut rp = std::process::Command::new("git");
+        rp.args([
+            "rev-parse",
+            &format!("refs/remotes/origin/{}", input.tracked_ref),
+        ])
+        .current_dir(&local_repo);
+        return match run_bounded_sync(rp, 30, "git rev-parse") {
+            Ok(o) if o.status.success() => {
+                Some(String::from_utf8_lossy(&o.stdout).trim().to_string())
+            }
+            _ => None,
+        };
+    }
+    let url = format!("https://github.com/{}/{}", input.owner, input.repo);
+    let mut lsr = std::process::Command::new("git");
+    lsr.args(["ls-remote", &url, &upstream_head_ref(input)]);
+    match run_bounded_sync(lsr, 60, "git ls-remote") {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
+            .split_whitespace()
+            .next()
+            .map(str::to_string),
+        _ => None,
+    }
 }
 
 /// The verdict when the sweep found no movement: fresh only if something
@@ -1864,10 +1780,13 @@ fn check_flake_staleness(
 /// the rule.
 #[must_use]
 pub(crate) fn no_movement_verdict(compared: usize, total: usize) -> Staleness {
-    if compared == 0 {
-        Staleness::Undetermined { unresolved: total }
-    } else {
+    if compared >= total {
         Staleness::Fresh { compared }
+    } else {
+        Staleness::Undetermined {
+            unresolved: total - compared,
+            compared,
+        }
     }
 }
 
@@ -2176,10 +2095,19 @@ mod tests {
         // can be mistaken for Stale.
         assert_ne!(
             Staleness::Fresh { compared: 3 },
-            Staleness::Undetermined { unresolved: 3 }
+            Staleness::Undetermined {
+                unresolved: 3,
+                compared: 0
+            }
         );
         assert_ne!(Staleness::Fresh { compared: 0 }, Staleness::Stale);
-        assert_ne!(Staleness::Undetermined { unresolved: 1 }, Staleness::Stale);
+        assert_ne!(
+            Staleness::Undetermined {
+                unresolved: 1,
+                compared: 0
+            },
+            Staleness::Stale
+        );
     }
 
     /// The caller must not back off on Undetermined. Source-level because
@@ -2193,7 +2121,10 @@ mod tests {
         use super::{no_movement_verdict, Staleness};
         assert_eq!(
             no_movement_verdict(0, 14),
-            Staleness::Undetermined { unresolved: 14 },
+            Staleness::Undetermined {
+                unresolved: 14,
+                compared: 0
+            },
             "zero comparisons cannot yield a freshness verdict"
         );
         // The honest half: real comparisons still report fresh, so the fix
@@ -2202,7 +2133,35 @@ mod tests {
             no_movement_verdict(14, 14),
             Staleness::Fresh { compared: 14 }
         );
-        assert_eq!(no_movement_verdict(1, 14), Staleness::Fresh { compared: 1 });
+        assert_eq!(
+            no_movement_verdict(1, 14),
+            Staleness::Undetermined {
+                unresolved: 13,
+                compared: 1
+            }
+        );
+    }
+
+    #[test]
+    fn a_repo_is_fresh_only_when_every_root_input_was_compared() {
+        use super::{no_movement_verdict, Staleness};
+        assert_eq!(
+            no_movement_verdict(13, 14),
+            Staleness::Undetermined {
+                unresolved: 1,
+                compared: 13
+            }
+        );
+    }
+
+    #[test]
+    fn an_input_is_compared_against_the_branch_it_tracks() {
+        let lock = crate::flake_lock::FlakeLock::parse(
+            r#"{"nodes":{"nixpkgs":{"locked":{"type":"github","owner":"NixOS","repo":"nixpkgs","rev":"abc","narHash":"x","lastModified":1},"original":{"type":"github","owner":"NixOS","repo":"nixpkgs","ref":"nixos-25.11"}},"root":{"inputs":{"nixpkgs":"nixpkgs"}}},"root":"root","version":7}"#,
+        )
+        .unwrap();
+        let input = lock.locked_input("nixpkgs").unwrap();
+        assert_eq!(super::upstream_head_ref(input), "refs/heads/nixos-25.11");
     }
 
     #[test]
@@ -5037,136 +4996,6 @@ unstable_base = "0.3.0"
     #[test]
     fn test_adaptive_interval_zero_base() {
         assert_eq!(adaptive_interval(0, 86400, 5), 0);
-    }
-
-    #[test]
-    fn test_parse_all_flake_lock_inputs_basic() {
-        let tmp = std::env::temp_dir().join(format!("tend-test-alfi-{}", std::process::id()));
-        std::fs::create_dir_all(&tmp).unwrap();
-
-        let lock = serde_json::json!({
-            "nodes": {
-                "root": {
-                    "inputs": {
-                        "nixpkgs": "nixpkgs"
-                    }
-                },
-                "nixpkgs": {
-                    "locked": {
-                        "type": "github",
-                        "owner": "NixOS",
-                        "repo": "nixpkgs",
-                        "rev": "abc123"
-                    }
-                }
-            },
-            "root": "root",
-            "version": 7
-        });
-        let lock_path = tmp.join("flake.lock");
-        std::fs::write(&lock_path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
-
-        let inputs = parse_all_flake_lock_inputs(&lock_path).unwrap();
-        assert_eq!(inputs.len(), 1);
-        assert_eq!(inputs[0].owner, "NixOS");
-        assert_eq!(inputs[0].repo, "nixpkgs");
-        assert_eq!(inputs[0].locked_rev, "abc123");
-
-        let _ = std::fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_parse_all_flake_lock_inputs_skips_follows() {
-        let tmp = std::env::temp_dir().join(format!("tend-test-alfi-f-{}", std::process::id()));
-        std::fs::create_dir_all(&tmp).unwrap();
-
-        let lock = serde_json::json!({
-            "nodes": {
-                "root": {
-                    "inputs": {
-                        "nixpkgs": "nixpkgs",
-                        "flake-utils": ["nixpkgs"]
-                    }
-                },
-                "nixpkgs": {
-                    "locked": {
-                        "type": "github",
-                        "owner": "NixOS",
-                        "repo": "nixpkgs",
-                        "rev": "abc123"
-                    }
-                }
-            },
-            "root": "root",
-            "version": 7
-        });
-        let lock_path = tmp.join("flake.lock");
-        std::fs::write(&lock_path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
-
-        let inputs = parse_all_flake_lock_inputs(&lock_path).unwrap();
-        assert_eq!(inputs.len(), 1, "follows inputs should be skipped");
-
-        let _ = std::fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_parse_all_flake_lock_inputs_skips_non_github() {
-        let tmp = std::env::temp_dir().join(format!("tend-test-alfi-ng-{}", std::process::id()));
-        std::fs::create_dir_all(&tmp).unwrap();
-
-        let lock = serde_json::json!({
-            "nodes": {
-                "root": {
-                    "inputs": {
-                        "my-input": "my-input"
-                    }
-                },
-                "my-input": {
-                    "locked": {
-                        "type": "gitlab",
-                        "owner": "someorg",
-                        "repo": "somerepo",
-                        "rev": "xyz789"
-                    }
-                }
-            },
-            "root": "root",
-            "version": 7
-        });
-        let lock_path = tmp.join("flake.lock");
-        std::fs::write(&lock_path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
-
-        let inputs = parse_all_flake_lock_inputs(&lock_path).unwrap();
-        assert!(inputs.is_empty(), "non-GitHub inputs should be skipped");
-
-        let _ = std::fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_parse_all_flake_lock_inputs_empty_lock() {
-        let tmp = std::env::temp_dir().join(format!("tend-test-alfi-e-{}", std::process::id()));
-        std::fs::create_dir_all(&tmp).unwrap();
-
-        let lock = serde_json::json!({
-            "nodes": {
-                "root": {}
-            },
-            "root": "root",
-            "version": 7
-        });
-        let lock_path = tmp.join("flake.lock");
-        std::fs::write(&lock_path, serde_json::to_string_pretty(&lock).unwrap()).unwrap();
-
-        let inputs = parse_all_flake_lock_inputs(&lock_path).unwrap();
-        assert!(inputs.is_empty());
-
-        let _ = std::fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn test_parse_all_flake_lock_inputs_missing_file() {
-        let result = parse_all_flake_lock_inputs(std::path::Path::new("/nonexistent/flake.lock"));
-        assert!(result.is_err());
     }
 
     #[test]
