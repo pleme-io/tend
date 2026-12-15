@@ -170,8 +170,10 @@ pub(crate) fn relock(opts: &RelockOpts, git: &Git, locker: &dyn Locker) -> Resul
         });
     };
 
-    let scratch = tempfile::tempdir().context("relock scratch dir")?;
-    let tree = scratch.path().join("tree");
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let tree = std::env::temp_dir().join(format!("tend-relock-{}-{nanos}", std::process::id()));
     let tree_s = tree.to_string_lossy().to_string();
     let onto = format!("{}^", commits[first]);
     git.out(
