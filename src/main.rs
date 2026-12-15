@@ -47,6 +47,7 @@ mod drift_sentinel;
 mod failure;
 mod flake;
 mod flake_graph;
+mod flake_held;
 mod flake_lock;
 mod git;
 mod git_refs;
@@ -1139,11 +1140,23 @@ async fn main() -> Result<()> {
         Commands::Drift { action } => {
             let path = drift_sentinel::state_path();
             match action {
-                DriftAction::Report { json } => match drift_sentinel::read_state(&path) {
-                    Some(state) if json => println!("{}", serde_json::to_string_pretty(&state)?),
-                    Some(state) => drift_sentinel::print_report(&state),
-                    None => println!("{}", drift_sentinel::status_line(None)),
-                },
+                DriftAction::Report { json } => {
+                    match drift_sentinel::read_state(&path) {
+                        Some(state) if json => {
+                            println!("{}", serde_json::to_string_pretty(&state)?)
+                        }
+                        Some(state) => drift_sentinel::print_report(&state),
+                        None => println!("{}", drift_sentinel::status_line(None)),
+                    }
+                    let held = flake_held::read(&flake_held::default_path());
+                    if json {
+                        println!("{}", serde_json::to_string_pretty(&held)?);
+                    } else {
+                        for line in flake_held::lines(&held) {
+                            println!("{line}");
+                        }
+                    }
+                }
                 DriftAction::Run {
                     all,
                     only,
@@ -1999,6 +2012,9 @@ async fn main() -> Result<()> {
                 pull_before_update: !no_pull,
                 retry_on_push_reject: true,
                 prune_direnv: env_flag_enabled("TEND_PRUNE_DIRENV"),
+                gate: config::FlakeGate::Eval,
+                gate_timeout_secs: 0,
+                on_push_reject: config::PushReject::Rebase,
             };
 
             let github_client = github::HttpGitHubClient::new()?;
@@ -2638,28 +2654,47 @@ async fn run_flake_update_daemon(
     }
 }
 
-async fn run_flake_update_cycle(
-    cfg: &config::Config,
-    ws_filter: Option<&str>,
+fn daemon_exec_options(
+    cfg: &config::FlakeUpdateDaemonConfig,
     quiet: bool,
-) -> Result<flake::ExecSummary> {
-    let opts = flake::ExecOptions {
-        // Verification ON by default — an unverified lock is how a
-        // withdrawn upstream reached main and stopped the fleet.
+    prune_direnv: bool,
+) -> flake::ExecOptions {
+    flake::ExecOptions {
         skip_verify: false,
         dry_run: false,
         quiet,
         auto_clone: true,
         pull_before_update: true,
         retry_on_push_reject: true,
-        prune_direnv: env_flag_enabled("TEND_PRUNE_DIRENV"),
-    };
+        prune_direnv,
+        gate: cfg.gate,
+        gate_timeout_secs: cfg.gate_timeout,
+        on_push_reject: cfg.on_push_reject,
+    }
+}
+
+async fn run_flake_update_cycle(
+    cfg: &config::Config,
+    ws_filter: Option<&str>,
+    quiet: bool,
+) -> Result<flake::ExecSummary> {
+    let opts = daemon_exec_options(
+        &cfg.flake_update_daemon,
+        quiet,
+        env_flag_enabled("TEND_PRUNE_DIRENV"),
+    );
     let github_client = github::HttpGitHubClient::new()?;
     let upstream = head_cache::CachedGitHubHead::new(&github_client);
 
     let mut summary = flake::ExecSummary::default();
     for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter)? {
-        let ws_summary = conditions::remedy_stale_flake_lock(ws, &upstream, opts).await?;
+        let ws_summary = conditions::remedy_stale_flake_lock(
+            ws,
+            &upstream,
+            opts,
+            &cfg.flake_update_daemon.exclude,
+        )
+        .await?;
         summary.updated += ws_summary.updated;
         summary.no_change += ws_summary.no_change;
         summary.skipped += ws_summary.skipped;
@@ -3010,6 +3045,28 @@ impl release_swarm::ReleaseSwarmApi for MockReleaseSwarmApi {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_flake_update_daemon_runs_the_configured_gate() {
+        let cfg: config::FlakeUpdateDaemonConfig = serde_json::from_value(serde_json::json!({
+            "gate": "build",
+            "gate_timeout": 5400,
+            "on_push_reject": "regate",
+            "exclude": ["nix"],
+        }))
+        .unwrap();
+        let opts = daemon_exec_options(&cfg, true, false);
+        assert_eq!(opts.gate, config::FlakeGate::Build);
+        assert_eq!(opts.gate_timeout_secs, 5400);
+        assert_eq!(opts.on_push_reject, config::PushReject::Regate);
+        assert!(!opts.skip_verify);
+        assert_eq!(cfg.exclude, vec!["nix".to_string()]);
+        let absent = config::FlakeUpdateDaemonConfig::default();
+        assert_eq!(
+            (absent.gate, absent.on_push_reject),
+            (config::FlakeGate::Eval, config::PushReject::Rebase)
+        );
+    }
 
     #[test]
     fn test_filter_workspaces_no_filter_returns_all() {

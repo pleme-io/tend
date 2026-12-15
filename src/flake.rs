@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::process::Command;
 
-use crate::config::Workspace;
+use crate::config::{FlakeGate, PushPolicy, PushReject, Workspace};
 use crate::display;
 use crate::flake_lock::FlakeLock;
 use crate::head_cache::{self, UpstreamHead};
@@ -38,6 +38,9 @@ pub(crate) struct ExecOptions {
     /// against it. An escape hatch is here for a repo whose `flake check`
     /// is legitimately unrunnable, not as a default.
     pub skip_verify: bool,
+    pub gate: FlakeGate,
+    pub gate_timeout_secs: u64,
+    pub on_push_reject: PushReject,
 }
 
 /// Outcome of a single chain step's execution.
@@ -108,7 +111,16 @@ pub(crate) enum StepOutcome {
 /// class it exists for: a missing attribute, a bad follows, a module that
 /// no longer type-checks.
 pub(crate) fn verify_flake_evaluates(repo_path: &std::path::Path) -> Option<String> {
-    match run_flake_check(repo_path, false) {
+    verify_flake(repo_path, FlakeGate::Eval, SUBPROCESS_DEADLINE_SECS)
+}
+
+pub(crate) fn verify_flake(
+    repo_path: &std::path::Path,
+    gate: FlakeGate,
+    timeout_secs: u64,
+) -> Option<String> {
+    let run = |impure| run_flake_check(repo_path, impure, gate, timeout_secs);
+    match run(false) {
         Ok(o) if o.status.success() => None,
         Ok(o) => {
             let stderr = String::from_utf8_lossy(&o.stderr);
@@ -116,7 +128,7 @@ pub(crate) fn verify_flake_evaluates(repo_path: &std::path::Path) -> Option<Stri
                 // Pure eval can't verify devenv flakes — retry the way the
                 // flake is actually meant to be evaluated. A failed impure
                 // retry is a real failure, not a second chance.
-                return match run_flake_check(repo_path, true) {
+                return match run(true) {
                     Ok(i) if i.status.success() => None,
                     Ok(i) => failure_reason(&String::from_utf8_lossy(&i.stderr), "--impure"),
                     Err(e) => Some(e.to_string()),
@@ -157,28 +169,60 @@ fn failure_reason(stderr: &str, mode: &str) -> Option<String> {
 /// Run `nix flake check --no-build`, optionally `--impure`, bounded by the
 /// subprocess deadline. Shares one argument list so the pure and impure
 /// arms of `verify_flake_evaluates` cannot drift.
-fn run_flake_check(repo_path: &std::path::Path, impure: bool) -> Result<std::process::Output> {
-    let mut args = vec!["flake", "check", "--no-build", "--no-warn-dirty"];
-    if impure {
-        args.push("--impure");
-    }
+fn run_flake_check(
+    repo_path: &std::path::Path,
+    impure: bool,
+    gate: FlakeGate,
+    timeout_secs: u64,
+) -> Result<std::process::Output> {
+    let args = flake_check_args(impure, gate);
     let what = if impure {
         "nix flake check --impure"
     } else {
         "nix flake check"
     };
+    let deadline = if timeout_secs == 0 {
+        SUBPROCESS_DEADLINE_SECS
+    } else {
+        timeout_secs
+    };
     let mut c = Command::new("nix");
     c.args(&args).current_dir(repo_path);
-    run_bounded_sync(c, SUBPROCESS_DEADLINE_SECS, what)
+    run_bounded_sync(c, deadline, what)
 }
 
-pub(crate) fn lock_commit_message(inputs: &[String], verified: bool) -> String {
-    let head = format!("flake.lock: nix flake update {}", inputs.join(" "));
-    if verified {
-        format!("{head} (built: nix flake check --no-build)")
-    } else {
-        format!("{head} (unverified)")
+pub(crate) fn flake_check_args(impure: bool, gate: FlakeGate) -> Vec<&'static str> {
+    let mut args = vec!["flake", "check"];
+    if gate == FlakeGate::Eval {
+        args.push("--no-build");
     }
+    args.push("--no-warn-dirty");
+    if impure {
+        args.push("--impure");
+    }
+    args
+}
+
+pub(crate) fn lock_commit_message(inputs: &[String], gate: Option<FlakeGate>) -> String {
+    let head = format!("flake.lock: nix flake update {}", inputs.join(" "));
+    match gate {
+        Some(FlakeGate::Eval) => format!("{head} (built: nix flake check --no-build)"),
+        Some(FlakeGate::Build) => format!("{head} (built: nix flake check)"),
+        None => format!("{head} (unverified)"),
+    }
+}
+
+pub(crate) fn chain_refusal(workspace: &Workspace) -> Option<&'static str> {
+    (workspace.push_policy == PushPolicy::Pr).then_some(
+        "push_policy is pr: the chain pushes the default branch, which a pr workspace forbids",
+    )
+}
+
+pub(crate) fn drop_excluded(chain: Vec<UpdateStep>, exclude: &[String]) -> Vec<UpdateStep> {
+    chain
+        .into_iter()
+        .filter(|s| !exclude.iter().any(|e| e == &s.repo))
+        .collect()
 }
 
 /// Record a step as blocked and move on.
@@ -481,6 +525,20 @@ pub(crate) fn execute_update_chain(
     // a blockage propagates along real dependency edges and nowhere else.
     let mut blocked_repos: std::collections::HashSet<String> = std::collections::HashSet::new();
 
+    if let Some(why) = chain_refusal(workspace) {
+        for step in chain {
+            block_step(
+                &step.repo,
+                why,
+                opts.quiet,
+                &mut blocked_repos,
+                &mut summary,
+            );
+        }
+        return Ok(summary);
+    }
+    let held_path = crate::flake_held::default_path();
+
     for (i, step) in chain.iter().enumerate() {
         let step_num = i + 1;
         let repo_path = base_dir.join(&step.repo);
@@ -630,8 +688,19 @@ pub(crate) fn execute_update_chain(
         // the dirty-tree note above): one input's bad bump must not stop
         // every other repo from updating.
         if !opts.skip_verify {
-            let bad = verify_flake_evaluates(&repo_path);
+            let bad = verify_flake(&repo_path, opts.gate, opts.gate_timeout_secs);
             if let Some(reason) = bad {
+                crate::flake_held::record(
+                    &held_path,
+                    crate::flake_held::HeldBump {
+                        workspace: workspace.name.clone(),
+                        repo: step.repo.clone(),
+                        inputs: step.inputs.clone(),
+                        gate: opts.gate,
+                        reason: reason.clone(),
+                        held_unix: crate::flake_held::now_unix(),
+                    },
+                );
                 // Revert the lock we just wrote: leaving a broken update in
                 // the tree would make the NEXT run see a dirty repo and
                 // block it for a reason that is ours, not the operator's.
@@ -686,12 +755,13 @@ pub(crate) fn execute_update_chain(
             if !opts.quiet {
                 display::print_flake_step_no_changes(&step.repo);
             }
+            crate::flake_held::clear(&held_path, &workspace.name, &step.repo);
             summary.record(StepOutcome::NoChange);
             continue;
         }
 
         // Commit
-        let msg = lock_commit_message(&step.inputs, !opts.skip_verify);
+        let msg = lock_commit_message(&step.inputs, (!opts.skip_verify).then_some(opts.gate));
         let output = Command::new("git")
             .args(["commit", "-m", &msg])
             .current_dir(&repo_path)
@@ -715,13 +785,14 @@ pub(crate) fn execute_update_chain(
         // locally and the next run pushes it, while the fleet behind this
         // step keeps updating.
         if let Err(e) = push_with_retry(&repo_path, &step.repo, opts) {
+            let kept = if opts.on_push_reject == PushReject::Regate {
+                "push failed (next run bumps and gates again): "
+            } else {
+                "push failed (commit is local, next run retries): "
+            };
             block_step(
                 &step.repo,
-                &[
-                    "push failed (commit is local, next run retries): ",
-                    &e.to_string(),
-                ]
-                .concat(),
+                &[kept, &e.to_string()].concat(),
                 opts.quiet,
                 &mut blocked_repos,
                 &mut summary,
@@ -729,6 +800,7 @@ pub(crate) fn execute_update_chain(
             continue;
         }
         invalidate_head_cache_after_push(workspace, &step.repo, &repo_path);
+        crate::flake_held::clear(&held_path, &workspace.name, &step.repo);
         maybe_prune_direnv(&repo_path, &step.repo, opts);
 
         if !opts.quiet {
@@ -1108,6 +1180,10 @@ fn push_with_retry(repo_path: &Path, repo: &str, opts: ExecOptions) -> Result<()
     let is_non_ff = stderr.contains("non-fast-forward")
         || stderr.contains("(fetch first)")
         || stderr.contains("rejected");
+    if is_non_ff && opts.on_push_reject == PushReject::Regate {
+        drop_unpushed_lock_commit(repo_path, repo)?;
+        bail!("main moved under {repo}; the lock commit was dropped, never pushed onto a parent it was not gated on");
+    }
     if !(opts.retry_on_push_reject && is_non_ff) {
         bail!("git push failed in {repo}: {}", stderr.trim());
     }
@@ -1130,6 +1206,21 @@ fn push_with_retry(repo_path: &Path, repo: &str, opts: ExecOptions) -> Result<()
     if !second.status.success() {
         let stderr = String::from_utf8_lossy(&second.stderr);
         bail!("git push retry failed in {repo}: {}", stderr.trim());
+    }
+    Ok(())
+}
+
+fn drop_unpushed_lock_commit(repo_path: &Path, repo: &str) -> Result<()> {
+    let out = Command::new("git")
+        .args(["reset", "--keep", "HEAD~1"])
+        .current_dir(repo_path)
+        .output()
+        .with_context(|| format!("git reset in {repo}"))?;
+    if !out.status.success() {
+        bail!(
+            "git reset --keep HEAD~1 failed in {repo}: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
     }
     Ok(())
 }
@@ -1326,10 +1417,14 @@ mod tests {
     fn lock_commit_message_names_the_inputs_and_the_gate() {
         let inputs = vec!["substrate".to_string(), "lib-a".to_string()];
         assert_eq!(
-            super::lock_commit_message(&inputs, true),
+            super::lock_commit_message(&inputs, Some(crate::config::FlakeGate::Eval)),
             "flake.lock: nix flake update substrate lib-a (built: nix flake check --no-build)"
         );
-        assert!(super::lock_commit_message(&inputs, false).ends_with("(unverified)"));
+        assert_eq!(
+            super::lock_commit_message(&inputs, Some(crate::config::FlakeGate::Build)),
+            "flake.lock: nix flake update substrate lib-a (built: nix flake check)"
+        );
+        assert!(super::lock_commit_message(&inputs, None).ends_with("(unverified)"));
     }
 
     /// ── ★ tend MUST NOT STRAND THE LOCK IT THEN BLAMES ──────────────────
@@ -1403,7 +1498,7 @@ mod tests {
             ("watch(flake_refresh)", include_str!("watch.rs")),
         ] {
             assert!(
-                src.contains("verify_flake_evaluates"),
+                src.contains("flake::verify_flake"),
                 "{name} commits and pushes a flake change without calling \
                  flake::verify_flake_evaluates — three copies of a safety rule \
                  is three chances for one to be the stale one, which is exactly \
@@ -1552,7 +1647,10 @@ mod tests {
     #[test]
     fn every_call_site_leaves_verification_on() {
         let main_rs = include_str!("main.rs");
-        let sites = main_rs.matches("flake::ExecOptions {").count();
+        let sites = main_rs
+            .lines()
+            .filter(|l| l.trim_end().ends_with("flake::ExecOptions {") && !l.contains("->"))
+            .count();
         assert!(sites > 0, "no ExecOptions call sites found — test is stale");
         let verified = main_rs.matches("skip_verify: false").count();
         assert_eq!(
@@ -1995,5 +2093,97 @@ mod unbounded_network_gate {
              `run_bounded_sync(cmd, SUBPROCESS_DEADLINE_SECS, \"<what>\")`:\n  {}",
             offenders.join("\n  ")
         );
+    }
+}
+
+#[cfg(test)]
+mod gate_tests {
+    use super::*;
+    use crate::test_support::git;
+
+    #[test]
+    fn the_build_gate_realises_checks_and_the_eval_gate_does_not() {
+        assert!(!flake_check_args(false, FlakeGate::Build).contains(&"--no-build"));
+        assert!(flake_check_args(false, FlakeGate::Eval).contains(&"--no-build"));
+        assert_eq!(
+            flake_check_args(true, FlakeGate::Build),
+            vec!["flake", "check", "--no-warn-dirty", "--impure"]
+        );
+    }
+
+    #[test]
+    fn a_pr_workspace_runs_no_chain() {
+        let mut ws = Workspace::test_default("akeylesslabs");
+        assert_eq!(chain_refusal(&ws), None);
+        ws.push_policy = PushPolicy::Pr;
+        assert!(chain_refusal(&ws).is_some());
+        let chain = vec![UpdateStep {
+            repo: "sdk".into(),
+            inputs: vec!["lib".into()],
+        }];
+        let summary = execute_update_chain(&ws, &chain, ExecOptions::default()).unwrap();
+        assert_eq!((summary.blocked, summary.updated), (1, 0));
+    }
+
+    #[test]
+    fn an_excluded_repo_leaves_the_chain() {
+        let chain = vec![
+            UpdateStep {
+                repo: "blackmatter".into(),
+                inputs: vec!["substrate".into()],
+            },
+            UpdateStep {
+                repo: "nix".into(),
+                inputs: vec!["blackmatter".into()],
+            },
+        ];
+        let kept: Vec<String> = drop_excluded(chain, &["nix".into()])
+            .into_iter()
+            .map(|s| s.repo)
+            .collect();
+        assert_eq!(kept, vec!["blackmatter".to_string()]);
+    }
+
+    fn race() -> (tempfile::TempDir, std::path::PathBuf, String) {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        git(root, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+        git(root, &["clone", "-q", "origin.git", "ours"]);
+        git(root, &["clone", "-q", "origin.git", "peer"]);
+        let ours = root.join("ours");
+        let peer = root.join("peer");
+        std::fs::write(ours.join("flake.lock"), "base").unwrap();
+        git(&ours, &["add", "flake.lock"]);
+        git(&ours, &["commit", "-q", "-m", "base"]);
+        git(&ours, &["push", "-q", "origin", "main"]);
+        git(&peer, &["pull", "-q", "origin", "main"]);
+        std::fs::write(peer.join("other"), "peer").unwrap();
+        git(&peer, &["add", "other"]);
+        git(&peer, &["commit", "-q", "-m", "peer"]);
+        git(&peer, &["push", "-q", "origin", "main"]);
+        let base = git(&ours, &["rev-parse", "HEAD"]);
+        std::fs::write(ours.join("flake.lock"), "bumped").unwrap();
+        git(&ours, &["add", "flake.lock"]);
+        git(&ours, &["commit", "-q", "-m", "lock"]);
+        (tmp, ours, base)
+    }
+
+    #[test]
+    fn regate_never_pushes_a_lock_onto_a_parent_it_was_not_gated_on() {
+        let (tmp, ours, base) = race();
+        let opts = ExecOptions {
+            retry_on_push_reject: true,
+            on_push_reject: PushReject::Regate,
+            quiet: true,
+            ..ExecOptions::default()
+        };
+        assert!(push_with_retry(&ours, "ours", opts).is_err());
+        assert_eq!(git(&ours, &["rev-parse", "HEAD"]), base);
+        assert_eq!(git(&ours, &["--no-optional-locks", "status", "--porcelain"]), "");
+        let remote = git(
+            &tmp.path().join("origin.git"),
+            &["log", "--format=%s", "main"],
+        );
+        assert!(!remote.contains("lock"), "{remote}");
     }
 }

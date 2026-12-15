@@ -478,6 +478,8 @@ impl TendMcp {
         description = "The anti-sprawl drift sentinel's last sweep (`tend drift run`, or the daemon every drift.interval_minutes). Per check (one per kind: repo, reusable-workflow, action, bidama, service, chart, skill) the template repo, the verdict (drifted, red-past-window, red-within-window, blind, off, green), every alert with its instance and since-when, every blind finding with its reason (blind is never green), and the issue plan (open / close / hold per kind and template repo). Reads the saved state and runs no check; `age_minutes` says how old it is."
     )]
     async fn tend_drift(&self) -> String {
+        let held = crate::flake_held::read(&crate::flake_held::default_path());
+        let held_lines = crate::flake_held::lines(&held);
         match crate::drift_sentinel::read_state(&crate::drift_sentinel::state_path()) {
             Some(state) => json!({
                 "ok": true,
@@ -487,12 +489,14 @@ impl TendMcp {
                 "findings": crate::drift_sentinel::finding_lines(&state.report),
                 "report": state.report,
                 "issues": state.issues,
+                "held_flake_bumps": held_lines,
             })
             .to_string(),
             None => json!({
                 "ok": true,
                 "verdict": "blind",
                 "why": "no drift sweep has run on this host; run `tend drift run`",
+                "held_flake_bumps": held_lines,
             })
             .to_string(),
         }

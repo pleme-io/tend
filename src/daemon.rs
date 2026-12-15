@@ -570,9 +570,10 @@ pub(crate) async fn run_with_kanshou(
             let fetch = d.fetch;
             let quiet = d.quiet;
             let max_inflight = effective_inflight;
+            let chain = cfg.flake_update_daemon.clone();
             tasks.spawn(async move {
                 let name = ws.name.clone();
-                match run_workspace_cycle(&ws, pull, fetch, quiet, max_inflight).await {
+                match run_workspace_cycle(&ws, pull, fetch, quiet, max_inflight, &chain).await {
                     Ok(()) => {}
                     Err(e) => {
                         display::print_daemon_error(&name, &e);
@@ -716,6 +717,7 @@ async fn run_workspace_cycle(
     fetch: bool,
     quiet: bool,
     max_inflight: u32,
+    chain: &crate::config::FlakeUpdateDaemonConfig,
 ) -> Result<()> {
     let repos = sync::resolve_repos(ws, false).await?;
 
@@ -815,11 +817,21 @@ async fn run_workspace_cycle(
             pull_before_update: true,
             retry_on_push_reject: true,
             prune_direnv: false,
+            gate: chain.gate,
+            gate_timeout_secs: chain.gate_timeout,
+            on_push_reject: chain.on_push_reject,
         };
         match github::HttpGitHubClient::new() {
             Ok(gh) => {
                 let upstream = crate::head_cache::CachedGitHubHead::new(&gh);
-                match crate::conditions::remedy_stale_flake_lock(ws, &upstream, opts).await {
+                match crate::conditions::remedy_stale_flake_lock(
+                    ws,
+                    &upstream,
+                    opts,
+                    &chain.exclude,
+                )
+                .await
+                {
                     Ok(s) if !quiet || s.updated > 0 || s.blocked > 0 => println!(
                         "{}: stale-flake-lock: {} updated, {} blocked",
                         ws.name, s.updated, s.blocked

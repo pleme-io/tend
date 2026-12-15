@@ -802,6 +802,21 @@
       ],
       "type": "object"
     },
+    "FlakeGate": {
+      "description": "The check a bumped `flake.lock` must pass before tend commits it.",
+      "oneOf": [
+        {
+          "const": "eval",
+          "description": "`nix flake check --no-build`: the lock evaluates.",
+          "type": "string"
+        },
+        {
+          "const": "build",
+          "description": "`nix flake check`: the repo's own checks build against the lock.",
+          "type": "string"
+        }
+      ]
+    },
     "FlakeInputMode": {
       "enum": [
         "commits",
@@ -905,6 +920,18 @@
           },
           "type": "array"
         },
+        "gate": {
+          "$ref": "#/$defs/FlakeGate",
+          "default": "eval",
+          "description": "What an updated lock must pass before it is committed: eval (`nix flake check --no-build`) or build (`nix flake check`)."
+        },
+        "gate_timeout": {
+          "default": 3600,
+          "description": "Deadline for one gate run, seconds (default: 3600).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "include": {
           "default": [],
           "description": "Only refresh these repos (empty = all repos with flake.nix)",
@@ -963,6 +990,26 @@
     "FlakeUpdateDaemonConfig": {
       "description": "`tend flake-update-daemon` — `flake-update --all` with backoff.",
       "properties": {
+        "exclude": {
+          "default": [],
+          "description": "Repos whose lock this daemon never writes, because another writer owns it.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gate": {
+          "$ref": "#/$defs/FlakeGate",
+          "default": "eval",
+          "description": "What a bumped lock must pass before it is committed and pushed."
+        },
+        "gate_timeout": {
+          "default": 3600,
+          "description": "Deadline for one gate run, seconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "max_interval": {
           "default": 3600,
           "description": "Ceiling of the converged-cycle backoff, seconds.",
@@ -976,6 +1023,11 @@
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "on_push_reject": {
+          "$ref": "#/$defs/PushReject",
+          "default": "rebase",
+          "description": "What a push the remote rejects as non-fast-forward does."
         },
         "quiet": {
           "default": false,
@@ -1459,6 +1511,21 @@
         "pr"
       ],
       "type": "string"
+    },
+    "PushReject": {
+      "description": "A lock commit whose push the remote rejected because main moved.",
+      "oneOf": [
+        {
+          "const": "rebase",
+          "description": "Rebase the commit onto the new main and push it once more.",
+          "type": "string"
+        },
+        {
+          "const": "regate",
+          "description": "Drop the commit; the next cycle bumps and gates on the new main.",
+          "type": "string"
+        }
+      ]
     },
     "ReadAs": {
       "enum": [
@@ -2377,8 +2444,12 @@
     "flake_update_daemon": {
       "$ref": "#/$defs/FlakeUpdateDaemonConfig",
       "default": {
+        "exclude": [],
+        "gate": "eval",
+        "gate_timeout": 3600,
         "max_interval": 3600,
         "min_interval": 60,
+        "on_push_reject": "rebase",
         "quiet": false
       },
       "description": "`tend flake-update-daemon` — the flake.lock propagation loop."

@@ -78,12 +78,16 @@ pub(crate) async fn remedy_stale_flake_lock(
     ws: &Workspace,
     upstream: &dyn UpstreamHead,
     opts: ExecOptions,
+    exclude: &[String],
 ) -> anyhow::Result<ExecSummary> {
     let (graph, _skips) = FlakeGraph::for_workspace(ws)?;
     if graph.deps().is_empty() {
         return Ok(ExecSummary::default());
     }
-    let chain = graph.to_input_names(flake::compute_update_chain_all(graph.deps())?);
+    let chain = flake::drop_excluded(
+        graph.to_input_names(flake::compute_update_chain_all(graph.deps())?),
+        exclude,
+    );
     let (chain, _dropped) = flake::filter_to_divergent(ws, chain, Some(upstream)).await?;
     if chain.is_empty() {
         return Ok(ExecSummary::default());

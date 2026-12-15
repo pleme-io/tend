@@ -240,6 +240,14 @@ pub struct FlakeUpdateDaemonConfig {
     pub max_interval: u64,
     /// Suppress per-step output.
     pub quiet: bool,
+    /// What a bumped lock must pass before it is committed and pushed.
+    pub gate: FlakeGate,
+    /// Deadline for one gate run, seconds.
+    pub gate_timeout: u64,
+    /// What a push the remote rejects as non-fast-forward does.
+    pub on_push_reject: PushReject,
+    /// Repos whose lock this daemon never writes, because another writer owns it.
+    pub exclude: Vec<String>,
 }
 
 impl Default for FlakeUpdateDaemonConfig {
@@ -248,8 +256,38 @@ impl Default for FlakeUpdateDaemonConfig {
             min_interval: 60,
             max_interval: 3600,
             quiet: false,
+            gate: FlakeGate::default(),
+            gate_timeout: 3600,
+            on_push_reject: PushReject::default(),
+            exclude: Vec::new(),
         }
     }
+}
+
+/// The check a bumped `flake.lock` must pass before tend commits it.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum FlakeGate {
+    /// `nix flake check --no-build`: the lock evaluates.
+    #[default]
+    Eval,
+    /// `nix flake check`: the repo's own checks build against the lock.
+    Build,
+}
+
+/// A lock commit whose push the remote rejected because main moved.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum PushReject {
+    /// Rebase the commit onto the new main and push it once more.
+    #[default]
+    Rebase,
+    /// Drop the commit; the next cycle bumps and gates on the new main.
+    Regate,
 }
 
 /// Probing the Attic server before each prebuild cycle.
@@ -420,7 +458,9 @@ pub struct Workspace {
     pub github_auth: Option<GithubAuthSources>,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum PushPolicy {
     #[default]
@@ -772,6 +812,8 @@ impl Default for FlakeRefreshConfig {
             exclude: Vec::new(),
             post_hooks: Vec::new(),
             staleness_check: true,
+            gate: FlakeGate::Eval,
+            gate_timeout: default_gate_timeout(),
         }
     }
 }
@@ -830,6 +872,16 @@ pub struct FlakeRefreshConfig {
     /// Uses zero GitHub API calls — relies on `git fetch` already done by the daemon.
     #[serde(default = "default_true")]
     pub staleness_check: bool,
+    /// What an updated lock must pass before it is committed: eval (`nix flake check --no-build`) or build (`nix flake check`).
+    #[serde(default)]
+    pub gate: FlakeGate,
+    /// Deadline for one gate run, seconds (default: 3600).
+    #[serde(default = "default_gate_timeout")]
+    pub gate_timeout: u64,
+}
+
+fn default_gate_timeout() -> u64 {
+    3600
 }
 
 fn default_refresh_interval() -> u64 {
@@ -1190,6 +1242,8 @@ impl shikumi::TieredConfig for FlakeRefreshConfig {
             exclude: Vec::new(),
             post_hooks: Vec::new(),
             staleness_check: false,
+            gate: FlakeGate::Eval,
+            gate_timeout: 0,
         }
     }
     fn prescribed_default() -> Self {
