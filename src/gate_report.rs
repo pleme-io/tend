@@ -155,7 +155,10 @@ fn first_error(block: &[&str]) -> String {
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-    if let Some(l) = log.iter().find(|l| l.to_ascii_lowercase().contains("error")) {
+    if let Some(l) = log
+        .iter()
+        .find(|l| l.to_ascii_lowercase().contains("error") && !l.contains("waived:"))
+    {
         return (*l).to_string();
     }
     if let Some(l) = log.last() {
@@ -262,6 +265,17 @@ mod tests {
                 derivation: "kakehashi-0.3.1".into(),
                 first_error: "error: retired word `defkaikei`".into(),
             }]
+        );
+    }
+
+    #[test]
+    fn a_waived_diagnostic_is_not_the_first_error() {
+        let stderr = "error: Cannot build '/nix/store/5ydjwn0jnjq0nh0c83246g8qyjfjn75d-bidama-hon-0.1.0.drv'.\n       Reason: builder failed with exit code 1.\n       > waived:             4\n       >   check-root/hon/hon.b:1535:5: error[B0083]: waived: `run_command` reaches the host through process\n       > check-root/hon/hon.b:41:5: error[B0011]: bidama `mokuroku` defines no `pkg_name`\n";
+        let f = parse(stderr, &["bidama-hon".into()], "nix");
+        assert_eq!(f[0].input, "bidama-hon");
+        assert_eq!(
+            f[0].first_error,
+            "check-root/hon/hon.b:41:5: error[B0011]: bidama `mokuroku` defines no `pkg_name`"
         );
     }
 
