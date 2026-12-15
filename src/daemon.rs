@@ -571,6 +571,7 @@ pub(crate) async fn run_with_kanshou(
             let quiet = d.quiet;
             let max_inflight = effective_inflight;
             let chain = cfg.flake_update_daemon.clone();
+            let ws = crate::seat::seat_view(&ws, &d, &chain);
             tasks.spawn(async move {
                 let name = ws.name.clone();
                 match run_workspace_cycle(&ws, pull, fetch, quiet, max_inflight, &chain).await {
@@ -820,6 +821,7 @@ async fn run_workspace_cycle(
             gate: chain.gate,
             gate_timeout_secs: chain.gate_timeout,
             on_push_reject: chain.on_push_reject,
+            gate_slice: chain.gate_slice.clone(),
         };
         match github::HttpGitHubClient::new() {
             Ok(gh) => {

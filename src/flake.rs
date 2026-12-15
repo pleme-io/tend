@@ -11,7 +11,7 @@ use crate::operator::failure_set::has_only_eval_artifacts;
 use crate::watch::{run_bounded_sync, SUBPROCESS_DEADLINE_SECS};
 
 /// Options that govern execution of an update chain.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct ExecOptions {
     pub dry_run: bool,
     pub quiet: bool,
@@ -41,6 +41,7 @@ pub(crate) struct ExecOptions {
     pub gate: FlakeGate,
     pub gate_timeout_secs: u64,
     pub on_push_reject: PushReject,
+    pub gate_slice: Option<String>,
 }
 
 /// Outcome of a single chain step's execution.
@@ -111,15 +112,16 @@ pub(crate) enum StepOutcome {
 /// class it exists for: a missing attribute, a bad follows, a module that
 /// no longer type-checks.
 pub(crate) fn verify_flake_evaluates(repo_path: &std::path::Path) -> Option<String> {
-    verify_flake(repo_path, FlakeGate::Eval, SUBPROCESS_DEADLINE_SECS)
+    verify_flake(repo_path, FlakeGate::Eval, SUBPROCESS_DEADLINE_SECS, None)
 }
 
 pub(crate) fn verify_flake(
     repo_path: &std::path::Path,
     gate: FlakeGate,
     timeout_secs: u64,
+    slice: Option<&str>,
 ) -> Option<String> {
-    let run = |impure| run_flake_check(repo_path, impure, gate, timeout_secs);
+    let run = |impure| run_flake_check(repo_path, impure, gate, timeout_secs, slice);
     match run(false) {
         Ok(o) if o.status.success() => None,
         Ok(o) => {
@@ -174,6 +176,7 @@ fn run_flake_check(
     impure: bool,
     gate: FlakeGate,
     timeout_secs: u64,
+    slice: Option<&str>,
 ) -> Result<std::process::Output> {
     let args = flake_check_args(impure, gate);
     let what = if impure {
@@ -186,9 +189,74 @@ fn run_flake_check(
     } else {
         timeout_secs
     };
-    let mut c = Command::new("nix");
-    c.args(&args).current_dir(repo_path);
+    let argv = gate_argv(&args, slice, deadline, &|k| std::env::var(k).ok());
+    let mut c = Command::new(&argv[0]);
+    c.args(&argv[1..]).current_dir(repo_path);
     run_bounded_sync(c, deadline, what)
+}
+
+pub(crate) const GATE_ENV: &[&str] = &[
+    "HOME",
+    "PATH",
+    "USER",
+    "XDG_CONFIG_HOME",
+    "XDG_CACHE_HOME",
+    "XDG_DATA_HOME",
+    "NIX_CONFIG",
+    "NIX_PATH",
+    "NIX_SSL_CERT_FILE",
+    "SSL_CERT_FILE",
+    "SSH_AUTH_SOCK",
+    "GIT_SSH_COMMAND",
+    "TMPDIR",
+];
+
+pub(crate) fn gate_unit_name() -> String {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    format!(
+        "tend-gate-{}-{}.service",
+        std::process::id(),
+        SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    )
+}
+
+pub(crate) fn gate_argv(
+    args: &[&str],
+    slice: Option<&str>,
+    deadline_secs: u64,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Vec<String> {
+    let nix = std::iter::once("nix".to_string()).chain(args.iter().map(|a| a.to_string()));
+    let Some(slice) = slice else {
+        return nix.collect();
+    };
+    let mut argv = vec![
+        "systemd-run".to_string(),
+        "--system".to_string(),
+        format!("--unit={}", gate_unit_name()),
+        format!("--slice={slice}"),
+        format!("--uid={}", uid_of(env)),
+        "--same-dir".to_string(),
+        "--wait".to_string(),
+        "--pipe".to_string(),
+        "--collect".to_string(),
+        "--quiet".to_string(),
+        format!("--property=RuntimeMaxSec={deadline_secs}"),
+    ];
+    argv.extend(
+        GATE_ENV
+            .iter()
+            .filter(|k| env(k).is_some())
+            .map(|k| format!("--setenv={k}")),
+    );
+    argv.extend(nix);
+    argv
+}
+
+fn uid_of(env: &dyn Fn(&str) -> Option<String>) -> String {
+    env("USER")
+        .or_else(|| env("LOGNAME"))
+        .unwrap_or_else(|| "nobody".to_string())
 }
 
 pub(crate) fn flake_check_args(impure: bool, gate: FlakeGate) -> Vec<&'static str> {
@@ -688,7 +756,12 @@ pub(crate) fn execute_update_chain(
         // the dirty-tree note above): one input's bad bump must not stop
         // every other repo from updating.
         if !opts.skip_verify {
-            let bad = verify_flake(&repo_path, opts.gate, opts.gate_timeout_secs);
+            let bad = verify_flake(
+                &repo_path,
+                opts.gate,
+                opts.gate_timeout_secs,
+                opts.gate_slice.as_deref(),
+            );
             if let Some(reason) = bad {
                 crate::flake_held::record(
                     &held_path,
@@ -784,7 +857,7 @@ pub(crate) fn execute_update_chain(
         // unpushed. That is still a block, not an abort: the lock is valid
         // locally and the next run pushes it, while the fleet behind this
         // step keeps updating.
-        if let Err(e) = push_with_retry(&repo_path, &step.repo, opts) {
+        if let Err(e) = push_with_retry(&repo_path, &step.repo, &opts) {
             let kept = if opts.on_push_reject == PushReject::Regate {
                 "push failed (next run bumps and gates again): "
             } else {
@@ -801,7 +874,7 @@ pub(crate) fn execute_update_chain(
         }
         invalidate_head_cache_after_push(workspace, &step.repo, &repo_path);
         crate::flake_held::clear(&held_path, &workspace.name, &step.repo);
-        maybe_prune_direnv(&repo_path, &step.repo, opts);
+        maybe_prune_direnv(&repo_path, &step.repo, &opts);
 
         if !opts.quiet {
             display::print_flake_step_done(&step.repo);
@@ -817,7 +890,7 @@ pub(crate) fn execute_update_chain(
 /// `nix-collect-garbage` can reclaim the now-stale closures. Silently
 /// skipped when seibi isn't on PATH (so daemons without seibi installed
 /// don't spam warnings every cycle) or when `prune_direnv` is off.
-fn maybe_prune_direnv(repo_path: &Path, repo: &str, opts: ExecOptions) {
+fn maybe_prune_direnv(repo_path: &Path, repo: &str, opts: &ExecOptions) {
     if opts.dry_run || !opts.prune_direnv {
         return;
     }
@@ -1042,7 +1115,7 @@ pub(crate) fn execute_cargo_update(
             continue;
         }
 
-        push_with_retry(&repo_path, &step.repo, opts)?;
+        push_with_retry(&repo_path, &step.repo, &opts)?;
 
         if !opts.quiet {
             display::print_flake_step_done(&step.repo);
@@ -1168,7 +1241,7 @@ fn invalidate_head_cache_after_push(workspace: &Workspace, repo: &str, repo_path
     }
 }
 
-fn push_with_retry(repo_path: &Path, repo: &str, opts: ExecOptions) -> Result<()> {
+fn push_with_retry(repo_path: &Path, repo: &str, opts: &ExecOptions) -> Result<()> {
     let mut c = Command::new("git");
     c.args(["push"]).current_dir(repo_path);
     let first = run_bounded_sync(c, SUBPROCESS_DEADLINE_SECS, "git push")
@@ -2112,6 +2185,46 @@ mod gate_tests {
     }
 
     #[test]
+    fn a_gate_without_a_slice_runs_nix_in_place() {
+        let argv = gate_argv(&["flake", "check"], None, 60, &|_| Some("x".into()));
+        assert_eq!(argv, vec!["nix", "flake", "check"]);
+    }
+
+    #[test]
+    fn a_sliced_gate_runs_as_the_seat_user_inside_the_system_slice() {
+        let env = |k: &str| match k {
+            "USER" => Some("luis".to_string()),
+            "HOME" => Some("/home/luis".to_string()),
+            "PATH" => Some("/run/current-system/sw/bin".to_string()),
+            _ => None,
+        };
+        let argv = gate_argv(
+            &flake_check_args(false, FlakeGate::Build),
+            Some("system-build.slice"),
+            3600,
+            &env,
+        );
+        assert_eq!(argv[0], "systemd-run");
+        assert!(argv.iter().any(|a| a == "--system"));
+        assert!(argv.iter().any(|a| a == "--slice=system-build.slice"));
+        assert!(argv.iter().any(|a| a == "--uid=luis"));
+        assert!(argv.iter().any(|a| a == "--wait"));
+        assert!(argv.iter().any(|a| a == "--pipe"));
+        assert!(argv.iter().any(|a| a == "--same-dir"));
+        assert!(argv.iter().any(|a| a == "--property=RuntimeMaxSec=3600"));
+        assert!(argv
+            .iter()
+            .any(|a| a.starts_with("--unit=tend-gate-") && a.ends_with(".service")));
+        let setenv: Vec<&str> = argv
+            .iter()
+            .filter_map(|a| a.strip_prefix("--setenv="))
+            .collect();
+        assert_eq!(setenv, vec!["HOME", "PATH", "USER"]);
+        let nix = argv.iter().position(|a| a == "nix").unwrap();
+        assert_eq!(&argv[nix..], &["nix", "flake", "check", "--no-warn-dirty"]);
+    }
+
+    #[test]
     fn a_pr_workspace_runs_no_chain() {
         let mut ws = Workspace::test_default("akeylesslabs");
         assert_eq!(chain_refusal(&ws), None);
@@ -2177,9 +2290,12 @@ mod gate_tests {
             quiet: true,
             ..ExecOptions::default()
         };
-        assert!(push_with_retry(&ours, "ours", opts).is_err());
+        assert!(push_with_retry(&ours, "ours", &opts).is_err());
         assert_eq!(git(&ours, &["rev-parse", "HEAD"]), base);
-        assert_eq!(git(&ours, &["--no-optional-locks", "status", "--porcelain"]), "");
+        assert_eq!(
+            git(&ours, &["--no-optional-locks", "status", "--porcelain"]),
+            ""
+        );
         let remote = git(
             &tmp.path().join("origin.git"),
             &["log", "--format=%s", "main"],

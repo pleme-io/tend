@@ -214,6 +214,10 @@ pub struct DaemonConfig {
     /// A clone with uncommitted changes, behind its upstream: fast-forwarded
     /// beneath them once they have sat idle, when git can do so safely.
     pub dirty: crate::diverged::DirtyConfig,
+    /// Push ahead-only default branches on this host, for workspaces that ask for it. Off: no workspace pushes ahead here.
+    pub push_ahead: bool,
+    /// Write flake.lock files from the cycle on this host: the stale-lock remedy, flake refresh and auto-propagation. Off: another host writes the locks.
+    pub lock_writes: bool,
 }
 
 impl Default for DaemonConfig {
@@ -226,6 +230,8 @@ impl Default for DaemonConfig {
             fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
             diverged: crate::diverged::DivergedConfig::default(),
             dirty: crate::diverged::DirtyConfig::default(),
+            push_ahead: true,
+            lock_writes: true,
         }
     }
 }
@@ -248,6 +254,8 @@ pub struct FlakeUpdateDaemonConfig {
     pub on_push_reject: PushReject,
     /// Repos whose lock this daemon never writes, because another writer owns it.
     pub exclude: Vec<String>,
+    /// A system slice every gate run is placed in, through `systemd-run`. None: the gate runs in tend's own cgroup.
+    pub gate_slice: Option<String>,
 }
 
 impl Default for FlakeUpdateDaemonConfig {
@@ -260,6 +268,7 @@ impl Default for FlakeUpdateDaemonConfig {
             gate_timeout: 3600,
             on_push_reject: PushReject::default(),
             exclude: Vec::new(),
+            gate_slice: None,
         }
     }
 }
@@ -814,6 +823,7 @@ impl Default for FlakeRefreshConfig {
             staleness_check: true,
             gate: FlakeGate::Eval,
             gate_timeout: default_gate_timeout(),
+            gate_slice: None,
         }
     }
 }
@@ -878,6 +888,9 @@ pub struct FlakeRefreshConfig {
     /// Deadline for one gate run, seconds (default: 3600).
     #[serde(default = "default_gate_timeout")]
     pub gate_timeout: u64,
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub gate_slice: Option<String>,
 }
 
 fn default_gate_timeout() -> u64 {
@@ -1017,6 +1030,8 @@ impl shikumi::TieredConfig for Config {
                 fetch_backoff: crate::backoff::FetchBackoffConfig::default(),
                 diverged: crate::diverged::DivergedConfig::default(),
                 dirty: crate::diverged::DirtyConfig::default(),
+                push_ahead: false,
+                lock_writes: false,
             },
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),
             prebuild: <PrebuildConfig as shikumi::TieredConfig>::bare(),
@@ -1244,6 +1259,7 @@ impl shikumi::TieredConfig for FlakeRefreshConfig {
             staleness_check: false,
             gate: FlakeGate::Eval,
             gate_timeout: 0,
+            gate_slice: None,
         }
     }
     fn prescribed_default() -> Self {

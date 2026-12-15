@@ -348,9 +348,19 @@
           "minimum": 0,
           "type": "integer"
         },
+        "lock_writes": {
+          "default": true,
+          "description": "Write flake.lock files from the cycle on this host: the stale-lock remedy, flake refresh and auto-propagation. Off: another host writes the locks.",
+          "type": "boolean"
+        },
         "pull": {
           "default": true,
           "description": "Fast-forward clean repos every cycle (`git pull --ff-only`). Implies\nfetch. The reconciler behavior.",
+          "type": "boolean"
+        },
+        "push_ahead": {
+          "default": true,
+          "description": "Push ahead-only default branches on this host, for workspaces that ask for it. Off: no workspace pushes ahead here.",
           "type": "boolean"
         },
         "quiet": {
@@ -1002,6 +1012,14 @@
           "$ref": "#/$defs/FlakeGate",
           "default": "eval",
           "description": "What a bumped lock must pass before it is committed and pushed."
+        },
+        "gate_slice": {
+          "default": null,
+          "description": "A system slice every gate run is placed in, through `systemd-run`. None: the gate runs in tend's own cgroup.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "gate_timeout": {
           "default": 3600,
@@ -2262,7 +2280,9 @@
           "max_secs": 21600
         },
         "interval": 300,
+        "lock_writes": true,
         "pull": true,
+        "push_ahead": true,
         "quiet": false
       },
       "description": "`tend daemon` — the reconciler loop."
@@ -2446,6 +2466,7 @@
       "default": {
         "exclude": [],
         "gate": "eval",
+        "gate_slice": null,
         "gate_timeout": 3600,
         "max_interval": 3600,
         "min_interval": 60,

@@ -33,6 +33,7 @@ mod push_ahead;
 mod scan;
 mod schema;
 mod scratchpad;
+mod seat;
 mod sprawl;
 mod wip;
 mod worktree;
@@ -2015,6 +2016,7 @@ async fn main() -> Result<()> {
                 gate: config::FlakeGate::Eval,
                 gate_timeout_secs: 0,
                 on_push_reject: config::PushReject::Rebase,
+                gate_slice: None,
             };
 
             let github_client = github::HttpGitHubClient::new()?;
@@ -2100,7 +2102,7 @@ async fn main() -> Result<()> {
                 if !quiet {
                     display::print_flake_chain_header(&ws.name, &label, &chain);
                 }
-                let ws_summary = flake::execute_update_chain(ws, &chain, opts)?;
+                let ws_summary = flake::execute_update_chain(ws, &chain, opts.clone())?;
                 summary.updated += ws_summary.updated;
                 summary.no_change += ws_summary.no_change;
                 summary.skipped += ws_summary.skipped;
@@ -2148,7 +2150,7 @@ async fn main() -> Result<()> {
                             inputs: vec!["cargo".to_string()],
                         })
                         .collect();
-                    let cargo_summary = flake::execute_cargo_update(ws, &cargo_steps, opts)?;
+                    let cargo_summary = flake::execute_cargo_update(ws, &cargo_steps, opts.clone())?;
                     summary.updated += cargo_summary.updated;
                     summary.no_change += cargo_summary.no_change;
                     summary.skipped += cargo_summary.skipped;
@@ -2670,6 +2672,7 @@ fn daemon_exec_options(
         gate: cfg.gate,
         gate_timeout_secs: cfg.gate_timeout,
         on_push_reject: cfg.on_push_reject,
+        gate_slice: cfg.gate_slice.clone(),
     }
 }
 
@@ -2691,7 +2694,7 @@ async fn run_flake_update_cycle(
         let ws_summary = conditions::remedy_stale_flake_lock(
             ws,
             &upstream,
-            opts,
+            opts.clone(),
             &cfg.flake_update_daemon.exclude,
         )
         .await?;

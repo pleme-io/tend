@@ -1237,6 +1237,7 @@ pub async fn run_watch_cycle(
                     &repo_dir,
                     refresh_cfg.gate,
                     refresh_cfg.gate_timeout,
+                    refresh_cfg.gate_slice.as_deref(),
                 ) {
                     crate::flake_held::record(
                         &crate::flake_held::default_path(),
