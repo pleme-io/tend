@@ -1,0 +1,42 @@
+{
+  "nodes": {
+    "a": {
+      "locked": {
+        "lastModified": 200,
+        "narHash": "sha256-a2",
+        "owner": "pleme-io",
+        "repo": "a",
+        "rev": "a2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pleme-io",
+        "repo": "a",
+        "type": "github"
+      }
+    },
+    "b": {
+      "locked": {
+        "lastModified": 200,
+        "narHash": "sha256-b2",
+        "owner": "pleme-io",
+        "repo": "b",
+        "rev": "b2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pleme-io",
+        "repo": "b",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "a": "a",
+        "b": "b"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

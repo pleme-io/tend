@@ -948,7 +948,10 @@ pub async fn run_watch_cycle(
                 let flake_lock = repo_dir.join("flake.lock");
                 match auto_commit_flake_input(&repo_dir, &flake_lock, &fiw.input, git_ops) {
                     Ok(()) => {
-                        let msg = format!("chore: update {} flake input", fiw.input);
+                        let msg = crate::flake::lock_commit_message(
+                            std::slice::from_ref(&fiw.input),
+                            None,
+                        );
                         audit.commit_pushed(&fiw.repo, "(auto)", &msg);
                     }
                     Err(e) => {
@@ -1852,7 +1855,7 @@ fn auto_commit_flake_input(
         return Ok(());
     }
 
-    let msg = format!("chore: update {input_name} flake input");
+    let msg = crate::flake::lock_commit_message(&[input_name.to_string()], None);
     git_ops.commit(repo_dir, &msg)?;
     git_ops.push(repo_dir)?;
 

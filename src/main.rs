@@ -67,6 +67,7 @@ mod prebuild_cache;
 mod provider;
 mod reach;
 mod reconcile;
+mod relock;
 mod release_swarm;
 mod release_swarm_http;
 mod remote_url;
@@ -199,6 +200,19 @@ enum Commands {
     Gate {
         #[command(subcommand)]
         action: GateAction,
+    },
+
+    #[command(
+        about = "Rewrite each flake.lock commit in the push range to its parent's lock plus the update its message names",
+        long_about = "For each commit in @{upstream}..HEAD that touches flake.lock (or only --commit), replays the range in a scratch worktree: the commit's lock becomes its new parent's lock with the commit's flake.nix, then `nix flake update <inputs>` with the inputs its message names (`nix flake update a b`, ending at the first `;` or `(`; a message with no clause runs `nix flake lock`). The commits after it are replayed unchanged and the branch moves with `git reset --keep`. A clean tree is required; --dry-run rewrites nothing. The nix pre-push gate (lib/flake-gate/backwards.b) refuses a lock commit that is not this reproduction."
+    )]
+    Relock {
+        #[arg(help = "A repo path, or a repo name in a configured workspace; default: the current repo")]
+        repo: Option<String>,
+        #[arg(long, help = "Relock only this commit; the commits after it are replayed")]
+        commit: Option<String>,
+        #[arg(long, help = "Replay and report; move no branch")]
+        dry_run: bool,
     },
 
     #[command(
@@ -1233,6 +1247,51 @@ async fn main() -> Result<()> {
             }
             if report.is_some() {
                 std::process::exit(1);
+            }
+        }
+
+        Commands::Relock {
+            repo,
+            commit,
+            dry_run,
+        } => {
+            let path = match repo {
+                Some(r) => {
+                    let cfg = loader(none()).load()?;
+                    resolve_gate_repo(&r, &cfg.workspaces)?
+                }
+                None => std::env::current_dir()?,
+            };
+            let report = relock::relock(
+                &relock::RelockOpts {
+                    repo: path,
+                    commit,
+                    dry_run,
+                },
+                &relock::Git::default(),
+                &relock::NixLocker,
+            )?;
+            for r in &report.relocked {
+                println!(
+                    "{} {} -> {}: {}",
+                    if r.changed { "relocked" } else { "unchanged" },
+                    &r.old[..8],
+                    &r.new[..8],
+                    r.command
+                );
+            }
+            match (report.relocked.is_empty(), report.applied) {
+                (true, _) => println!("no flake.lock commit in the push range"),
+                (false, true) => println!(
+                    "HEAD {} -> {}",
+                    &report.head_before[..8],
+                    &report.head_after[..8]
+                ),
+                (false, false) => println!(
+                    "dry run: HEAD would move {} -> {}",
+                    &report.head_before[..8],
+                    &report.head_after[..8]
+                ),
             }
         }
 

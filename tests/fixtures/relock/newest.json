@@ -1,0 +1,18 @@
+{
+  "a": {
+    "lastModified": 200,
+    "narHash": "sha256-a2",
+    "owner": "pleme-io",
+    "repo": "a",
+    "rev": "a2",
+    "type": "github"
+  },
+  "b": {
+    "lastModified": 200,
+    "narHash": "sha256-b2",
+    "owner": "pleme-io",
+    "repo": "b",
+    "rev": "b2",
+    "type": "github"
+  }
+}

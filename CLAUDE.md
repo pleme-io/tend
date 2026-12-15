@@ -45,6 +45,7 @@ and automates version certification pipelines.
 | `watch` | Run watch cycle once (detect new versions) |
 | `daemon` | Persistent loop: sync + fetch + watch (`daemon.interval`, default 300s) |
 | `flake-update` | Propagate nix flake updates through dependency chain |
+| `relock [<repo>] [--commit <sha>] [--dry-run]` | Rewrite each flake.lock commit in the push range to its parent's lock plus the `nix flake update <inputs>` its message names; the repair the nix pre-push gate names: [docs/SAFE-CONVERGENCE.md](docs/SAFE-CONVERGENCE.md) §12 |
 | `init` | Generate starter config |
 | `sprawl [refresh\|validate]` | Branch, stash, worktree and backup-ref sprawl, judged in blue, report only: [docs/SPRAWL.md](docs/SPRAWL.md) |
 | `cargo-target report\|apply` | Every cargo target dir with size, idle days and verdict, and the `disk:` goal; `apply` removes what the policy selects: [docs/CARGO-TARGET.md](docs/CARGO-TARGET.md) |

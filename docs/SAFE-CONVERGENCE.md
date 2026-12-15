@@ -375,7 +375,51 @@ The writer is one seat (`daemon.lock_writes`, plo) in `system-build.slice`.
 A `stale-pin` is a held consumer whose HEAD is red; its count is a ratchet in
 `tend drift report`. The fixture `pin_chain::tests` replays the kyohi chain.
 
-## 12. References
+## 12. A lock commit is reproducible, and the bootstrap trap (2026-12-15)
+
+```mermaid
+flowchart LR
+  P[parent flake.lock] --> U["nix flake update a b<br/>(names from the message)"]
+  N[commit flake.nix] --> U
+  U --> R[reproduced lock]
+  C[committed lock] --> J{root inputs the message<br/>does not name equal?}
+  R --> J
+  J -- yes --> OK[push]
+  J -- no --> NO["refused: run tend relock"]
+```
+
+**Invariant.** A `flake.lock` commit is its parent's lock plus the update its
+message names (`nix flake update a b`, names end at the first `;` or `(`).
+
+| Piece | Where | What |
+|---|---|---|
+| judge | nix `lib/flake-gate/backwards.b` (pre-push) | cheap: unnamed root inputs equal the parent's; on a miss, runs the named update and compares |
+| repair | `tend relock [<repo>] [--commit <sha>] [--dry-run]` (`src/relock.rs`) | replays the push range; each lock commit becomes the reproduction |
+| writers | `flake::lock_commit_message` | the chain, the watch auto-commit and the refresh default all write `flake.lock: nix flake update …` |
+| off | `FLAKE_GATE_RELOCK_OFF=1` | turns the second rule off; any other value is refused |
+
+Receipt: a lock commit written on an older base was rebased onto `origin/main`
+and carried the old base's whole lock blob; 39 inputs moved back. The repair by
+hand (drop the blob, rerun the named update, recommit) is `tend relock`.
+
+**The bootstrap trap.** tend's lock chain reaches plo only through a rebuild
+of plo's system closure, and that rebuild needs a good lock. A broken lock
+therefore disables its own repair: the chain that would heal the lock cannot
+be deployed until the lock is healed.
+
+| | Today | Proposed (not built) |
+|---|---|---|
+| chain runs from | the system closure (`services.tend`) | tend's own flake output, `nix run github:pleme-io/tend#tend -- flake-update` |
+| depends on the nix lock | ✅ yes | ➖ no |
+| a broken nix lock | ❌ stops the repair | ✅ the repair still runs |
+
+The rule is the enjulho floor: a component may own only what it can rebuild
+without itself. The lock healer therefore must not ride the lock it heals.
+The smallest fix: the plo unit's `ExecStart` resolves tend from its flake
+(a pinned `github:pleme-io/tend` ref, fetched at start), not from the system
+closure; the closure keeps the unit and the timer, never the binary.
+
+## 13. References
 
 - 2026-05-28 incident memory: `incident_pleme_io_mass_rebase_wedge_2026_05_28.md`
 - Existing tend M5/M6: `src/jobs/reactions.rs` (typed

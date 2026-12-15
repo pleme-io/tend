@@ -856,7 +856,7 @@ pub struct FlakeRefreshConfig {
     /// Timeout in seconds for the update command (default: 600 = 10 minutes)
     #[serde(default = "default_update_timeout")]
     pub update_timeout: u64,
-    /// Commit message template — supports $REPO placeholder (default: "chore: update flake.lock")
+    /// Commit message template — supports $REPO placeholder (default: "flake.lock: nix flake update", the form the nix pre-push gate reads its inputs from)
     #[serde(default = "default_commit_message")]
     pub commit_message: String,
     /// Commit and push after a successful update.
@@ -929,7 +929,7 @@ fn default_update_timeout() -> u64 {
 }
 
 fn default_commit_message() -> String {
-    "chore: update flake.lock".to_string()
+    "flake.lock: nix flake update".to_string()
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, schemars::JsonSchema)]
@@ -1781,7 +1781,7 @@ workspaces:
         assert!(fr.pull_before_update);
         assert_eq!(fr.update_command, "nix flake update");
         assert_eq!(fr.update_timeout, 600);
-        assert_eq!(fr.commit_message, "chore: update flake.lock");
+        assert_eq!(fr.commit_message, "flake.lock: nix flake update");
         // Deliberately flipped 2026-08-03: `auto_commit` defaulting true
         // meant `flake_refresh: {enable: true}` silently enabled
         // commit+push to main through the one refresh path with no
@@ -1827,7 +1827,7 @@ workspaces:
         assert!(fr.pull_before_update);
         assert_eq!(fr.update_command, "nix flake update");
         assert_eq!(fr.update_timeout, 600);
-        assert_eq!(fr.commit_message, "chore: update flake.lock");
+        assert_eq!(fr.commit_message, "flake.lock: nix flake update");
         // Flipped with the serde default and the Default impl — all three
         // pinned the same unsafe default, and fixing one at a time is how
         // two of them survived the first pass.

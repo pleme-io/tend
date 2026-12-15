@@ -917,8 +917,8 @@
           "type": "string"
         },
         "commit_message": {
-          "default": "chore: update flake.lock",
-          "description": "Commit message template — supports $REPO placeholder (default: \"chore: update flake.lock\")",
+          "default": "flake.lock: nix flake update",
+          "description": "Commit message template — supports $REPO placeholder (default: \"flake.lock: nix flake update\", the form the nix pre-push gate reads its inputs from)",
           "type": "string"
         },
         "enable": {
