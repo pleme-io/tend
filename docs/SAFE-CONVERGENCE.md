@@ -358,7 +358,24 @@ pangea-operator on rio runs ~14 typed controllers under this shape).
 Tend's M1-M6 is extending the same proven shape to the workspace
 layer — no architectural innovation, just lifting + adapting.
 
-## 11. References
+## 11. The pin chain: stale pins converge by a gated ladder (2026-12-15)
+
+A library retires a word; a consumer's `Bluefile.lock` still pins the library's
+old head, which used it; every node's build breaks (2026-12-15, kyohi: about
+23 h). `src/pin_chain.rs` converges that state.
+
+| Rung | Action | Gate | On green |
+|---|---|---|---|
+| L0 | `blue lock .` / `cargo update -p` | `blue test --stage ci .`, `nix flake check` | commit, push with regate |
+| L1 | L0, then `blue check --fix` per `.b` file | same | commit, push with regate |
+| L2 | work order spooled for the factory | none | held |
+| L3 | the spool cannot be written | none | held |
+
+The writer is one seat (`daemon.lock_writes`, plo) in `system-build.slice`.
+A `stale-pin` is a held consumer whose HEAD is red; its count is a ratchet in
+`tend drift report`. The fixture `pin_chain::tests` replays the kyohi chain.
+
+## 12. References
 
 - 2026-05-28 incident memory: `incident_pleme_io_mass_rebase_wedge_2026_05_28.md`
 - Existing tend M5/M6: `src/jobs/reactions.rs` (typed

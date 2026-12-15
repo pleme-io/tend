@@ -848,6 +848,41 @@ async fn run_workspace_cycle(
 
     if ws
         .conditions
+        .enabled(crate::conditions::Condition::StalePin)
+    {
+        let owned = ws.clone();
+        let tools = crate::pin_chain::SystemTools {
+            gate_slice: chain.gate_slice.clone(),
+            gate_timeout: chain.gate_timeout,
+            spool: crate::pin_chain::spool_dir(),
+        };
+        let opts = crate::flake::ExecOptions {
+            skip_verify: false,
+            quiet: true,
+            on_push_reject: crate::config::PushReject::Regate,
+            gate: crate::config::FlakeGate::Build,
+            gate_timeout_secs: chain.gate_timeout,
+            gate_slice: chain.gate_slice.clone(),
+            ..crate::flake::ExecOptions::default()
+        };
+        let ran = tokio::task::spawn_blocking(move || {
+            crate::pin_chain::run_workspace(&owned, &tools, &crate::pin_chain::state_path(), &opts)
+        })
+        .await?;
+        match ran {
+            Ok(outcomes) => {
+                for (repo, outcome) in outcomes {
+                    if !quiet || !matches!(outcome, crate::pin_chain::Outcome::Skipped(_)) {
+                        println!("{}: stale-pin: {repo}: {outcome:?}", ws.name);
+                    }
+                }
+            }
+            Err(e) => display::print_daemon_error(&ws.name, &e),
+        }
+    }
+
+    if ws
+        .conditions
         .enabled(crate::conditions::Condition::UncleanGit)
     {
         if let Some(parent) = crate::audit::AuditLog::default_path().path().parent() {

@@ -189,7 +189,7 @@ fn run_flake_check(
     } else {
         timeout_secs
     };
-    let argv = gate_argv(&args, slice, deadline, &|k| std::env::var(k).ok());
+    let argv = gate_argv("nix", &args, slice, deadline, &|k| std::env::var(k).ok());
     let mut c = Command::new(&argv[0]);
     c.args(&argv[1..]).current_dir(repo_path);
     run_bounded_sync(c, deadline, what)
@@ -221,12 +221,13 @@ pub(crate) fn gate_unit_name() -> String {
 }
 
 pub(crate) fn gate_argv(
+    program: &str,
     args: &[&str],
     slice: Option<&str>,
     deadline_secs: u64,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<String> {
-    let nix = std::iter::once("nix".to_string()).chain(args.iter().map(|a| a.to_string()));
+    let nix = std::iter::once(program.to_string()).chain(args.iter().map(|a| a.to_string()));
     let Some(slice) = slice else {
         return nix.collect();
     };
@@ -1241,7 +1242,7 @@ fn invalidate_head_cache_after_push(workspace: &Workspace, repo: &str, repo_path
     }
 }
 
-fn push_with_retry(repo_path: &Path, repo: &str, opts: &ExecOptions) -> Result<()> {
+pub(crate) fn push_with_retry(repo_path: &Path, repo: &str, opts: &ExecOptions) -> Result<()> {
     let mut c = Command::new("git");
     c.args(["push"]).current_dir(repo_path);
     let first = run_bounded_sync(c, SUBPROCESS_DEADLINE_SECS, "git push")
@@ -1364,7 +1365,7 @@ pub(crate) fn git_pull_ff(repo_path: &Path, repo: &str, quiet: bool) -> Result<(
     Ok(())
 }
 
-fn ensure_clean(repo_path: &Path) -> Result<()> {
+pub(crate) fn ensure_clean(repo_path: &Path) -> Result<()> {
     let output = Command::new("git")
         .args(["--no-optional-locks", "status", "--porcelain"])
         .current_dir(repo_path)
@@ -1569,6 +1570,7 @@ mod tests {
         for (name, src) in [
             ("nixpkgs_align", include_str!("nixpkgs_align.rs")),
             ("watch(flake_refresh)", include_str!("watch.rs")),
+            ("pin_chain", include_str!("pin_chain.rs")),
         ] {
             assert!(
                 src.contains("flake::verify_flake"),
@@ -2186,7 +2188,7 @@ mod gate_tests {
 
     #[test]
     fn a_gate_without_a_slice_runs_nix_in_place() {
-        let argv = gate_argv(&["flake", "check"], None, 60, &|_| Some("x".into()));
+        let argv = gate_argv("nix", &["flake", "check"], None, 60, &|_| Some("x".into()));
         assert_eq!(argv, vec!["nix", "flake", "check"]);
     }
 
@@ -2199,6 +2201,7 @@ mod gate_tests {
             _ => None,
         };
         let argv = gate_argv(
+            "nix",
             &flake_check_args(false, FlakeGate::Build),
             Some("system-build.slice"),
             3600,

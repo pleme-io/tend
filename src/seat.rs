@@ -16,6 +16,7 @@ pub(crate) fn seat_view(
         return ws;
     }
     ws.conditions.stale_flake_lock = false;
+    ws.conditions.stale_pin = false;
     if let Some(w) = ws.watch.as_mut() {
         w.auto_propagate = None;
         w.flake_refresh = None;
@@ -70,6 +71,7 @@ watch:
             &FlakeUpdateDaemonConfig::default(),
         );
         assert!(!ws.conditions.enabled(Condition::StaleFlakeLock));
+        assert!(!ws.conditions.enabled(Condition::StalePin));
         let w = ws.watch.unwrap();
         assert!(w.flake_refresh.is_none());
         assert!(w.auto_propagate.is_none());

@@ -480,6 +480,7 @@ impl TendMcp {
     async fn tend_drift(&self) -> String {
         let held = crate::flake_held::read(&crate::flake_held::default_path());
         let held_lines = crate::flake_held::lines(&held);
+        let pin_lines = crate::pin_chain::read_state(&crate::pin_chain::state_path()).lines();
         match crate::drift_sentinel::read_state(&crate::drift_sentinel::state_path()) {
             Some(state) => json!({
                 "ok": true,
@@ -490,6 +491,7 @@ impl TendMcp {
                 "report": state.report,
                 "issues": state.issues,
                 "held_flake_bumps": held_lines,
+                "stale_pins": pin_lines,
             })
             .to_string(),
             None => json!({
@@ -497,6 +499,7 @@ impl TendMcp {
                 "verdict": "blind",
                 "why": "no drift sweep has run on this host; run `tend drift run`",
                 "held_flake_bumps": held_lines,
+                "stale_pins": pin_lines,
             })
             .to_string(),
         }

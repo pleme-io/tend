@@ -293,6 +293,10 @@
           "default": true,
           "type": "boolean"
         },
+        "stale_pin": {
+          "default": true,
+          "type": "boolean"
+        },
         "unclean_git": {
           "default": true,
           "type": "boolean"
@@ -2123,6 +2127,7 @@
           "$ref": "#/$defs/ConditionsConfig",
           "default": {
             "stale_flake_lock": true,
+            "stale_pin": true,
             "unclean_git": true
           }
         },

@@ -49,6 +49,7 @@ mod failure;
 mod flake;
 mod flake_graph;
 mod flake_held;
+mod pin_chain;
 mod flake_lock;
 mod git;
 mod git_refs;
@@ -1150,10 +1151,12 @@ async fn main() -> Result<()> {
                         None => println!("{}", drift_sentinel::status_line(None)),
                     }
                     let held = flake_held::read(&flake_held::default_path());
+                    let pins = pin_chain::read_state(&pin_chain::state_path());
                     if json {
                         println!("{}", serde_json::to_string_pretty(&held)?);
+                        println!("{}", serde_json::to_string_pretty(&pins)?);
                     } else {
-                        for line in flake_held::lines(&held) {
+                        for line in flake_held::lines(&held).into_iter().chain(pins.lines()) {
                             println!("{line}");
                         }
                     }

@@ -15,6 +15,7 @@ use crate::head_cache::UpstreamHead;
 pub(crate) enum Condition {
     StaleFlakeLock,
     UncleanGit,
+    StalePin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,15 +23,21 @@ pub(crate) enum Condition {
 pub(crate) enum Remedy {
     GatedFlakeUpdateAndPush,
     RecordInDoctor,
+    GatedRelockLadderAndPush,
 }
 
 impl Condition {
-    pub(crate) const ALL: [Condition; 2] = [Condition::StaleFlakeLock, Condition::UncleanGit];
+    pub(crate) const ALL: [Condition; 3] = [
+        Condition::StaleFlakeLock,
+        Condition::UncleanGit,
+        Condition::StalePin,
+    ];
 
     pub(crate) const fn remedy(self) -> Remedy {
         match self {
             Condition::StaleFlakeLock => Remedy::GatedFlakeUpdateAndPush,
             Condition::UncleanGit => Remedy::RecordInDoctor,
+            Condition::StalePin => Remedy::GatedRelockLadderAndPush,
         }
     }
 
@@ -38,6 +45,7 @@ impl Condition {
         match self.remedy() {
             Remedy::GatedFlakeUpdateAndPush => true,
             Remedy::RecordInDoctor => true,
+            Remedy::GatedRelockLadderAndPush => true,
         }
     }
 }
@@ -47,6 +55,7 @@ impl Condition {
 pub(crate) struct ConditionsConfig {
     pub stale_flake_lock: bool,
     pub unclean_git: bool,
+    pub stale_pin: bool,
 }
 
 impl Default for ConditionsConfig {
@@ -54,6 +63,7 @@ impl Default for ConditionsConfig {
         Self {
             stale_flake_lock: Condition::StaleFlakeLock.gated_before_push(),
             unclean_git: Condition::UncleanGit.gated_before_push(),
+            stale_pin: Condition::StalePin.gated_before_push(),
         }
     }
 }
@@ -63,6 +73,7 @@ impl ConditionsConfig {
         Self {
             stale_flake_lock: false,
             unclean_git: false,
+            stale_pin: false,
         }
     }
 
@@ -70,6 +81,7 @@ impl ConditionsConfig {
         match c {
             Condition::StaleFlakeLock => self.stale_flake_lock,
             Condition::UncleanGit => self.unclean_git,
+            Condition::StalePin => self.stale_pin,
         }
     }
 }
