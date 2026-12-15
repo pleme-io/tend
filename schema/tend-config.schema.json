@@ -939,6 +939,11 @@
           "default": "eval",
           "description": "What an updated lock must pass before it is committed: eval (`nix flake check --no-build`) or build (`nix flake check`)."
         },
+        "gate_keep_going": {
+          "default": true,
+          "description": "Run the gate with `--keep-going`, so one pass reports every failed derivation (default: true).",
+          "type": "boolean"
+        },
         "gate_timeout": {
           "default": 3600,
           "description": "Deadline for one gate run, seconds (default: 3600).",
@@ -1016,6 +1021,11 @@
           "$ref": "#/$defs/FlakeGate",
           "default": "eval",
           "description": "What a bumped lock must pass before it is committed and pushed."
+        },
+        "gate_keep_going": {
+          "default": true,
+          "description": "Run the gate with `--keep-going`, so one pass reports every failed derivation, grouped by owning input. Off: the gate stops at the first failure.",
+          "type": "boolean"
         },
         "gate_slice": {
           "default": null,
@@ -2471,6 +2481,7 @@
       "default": {
         "exclude": [],
         "gate": "eval",
+        "gate_keep_going": true,
         "gate_slice": null,
         "gate_timeout": 3600,
         "max_interval": 3600,

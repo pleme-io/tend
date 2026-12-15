@@ -822,6 +822,7 @@ async fn run_workspace_cycle(
             gate_timeout_secs: chain.gate_timeout,
             on_push_reject: chain.on_push_reject,
             gate_slice: chain.gate_slice.clone(),
+            gate_keep_going: chain.gate_keep_going,
         };
         match github::HttpGitHubClient::new() {
             Ok(gh) => {
@@ -854,6 +855,7 @@ async fn run_workspace_cycle(
         let tools = crate::pin_chain::SystemTools {
             gate_slice: chain.gate_slice.clone(),
             gate_timeout: chain.gate_timeout,
+            gate_keep_going: chain.gate_keep_going,
             spool: crate::pin_chain::spool_dir(),
         };
         let opts = crate::flake::ExecOptions {
@@ -863,6 +865,7 @@ async fn run_workspace_cycle(
             gate: crate::config::FlakeGate::Build,
             gate_timeout_secs: chain.gate_timeout,
             gate_slice: chain.gate_slice.clone(),
+            gate_keep_going: chain.gate_keep_going,
             ..crate::flake::ExecOptions::default()
         };
         let ran = tokio::task::spawn_blocking(move || {

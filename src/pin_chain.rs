@@ -599,6 +599,7 @@ pub(crate) fn run_workspace(
 pub(crate) struct SystemTools {
     pub gate_slice: Option<String>,
     pub gate_timeout: u64,
+    pub gate_keep_going: bool,
     pub spool: PathBuf,
 }
 
@@ -699,9 +700,12 @@ impl PinTools for SystemTools {
         if repo.join("flake.nix").exists() {
             return flake::verify_flake(
                 repo,
-                FlakeGate::Build,
-                self.gate_timeout,
-                self.gate_slice.as_deref(),
+                &flake::GateRun {
+                    gate: FlakeGate::Build,
+                    timeout_secs: self.gate_timeout,
+                    slice: self.gate_slice.clone(),
+                    keep_going: self.gate_keep_going,
+                },
             );
         }
         None

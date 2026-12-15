@@ -1,0 +1,28 @@
+evaluating flake...
+checking flake output 'checks'...
+checking derivation checks.x86_64-linux.alpha...
+derivation evaluated to /nix/store/l9gl25xf222c934yg89d76zsriv2whkf-alpha-1.0.drv
+checking derivation checks.x86_64-linux.beta...
+derivation evaluated to /nix/store/7ximkw9bxrbrkvsn9klzclamaa7brjrm-beta-2.0.drv
+running 2 flake checks...
+building '/nix/store/l9gl25xf222c934yg89d76zsriv2whkf-alpha-1.0.drv'...
+building '/nix/store/7ximkw9bxrbrkvsn9klzclamaa7brjrm-beta-2.0.drv'...
+error: Cannot build '/nix/store/7ximkw9bxrbrkvsn9klzclamaa7brjrm-beta-2.0.drv'.
+       Reason: builder failed with exit code 1.
+       Output paths:
+         /nix/store/9mmz949y7xcmksq5z2z2zw9yzjrcvgx9-beta-2.0
+       Last 2 log lines:
+       > building beta-2.0
+       > error: beta-2.0 is broken
+       For full logs, run:
+         nix log /nix/store/7ximkw9bxrbrkvsn9klzclamaa7brjrm-beta-2.0.drv
+error: Cannot build '/nix/store/l9gl25xf222c934yg89d76zsriv2whkf-alpha-1.0.drv'.
+       Reason: builder failed with exit code 1.
+       Output paths:
+         /nix/store/my2nisww67zjv57cmd8h3rxahckm13lb-alpha-1.0
+       Last 2 log lines:
+       > building alpha-1.0
+       > error: alpha-1.0 is broken
+       For full logs, run:
+         nix log /nix/store/l9gl25xf222c934yg89d76zsriv2whkf-alpha-1.0.drv
+error: build of '/nix/store/7ximkw9bxrbrkvsn9klzclamaa7brjrm-beta-2.0.drv', '/nix/store/l9gl25xf222c934yg89d76zsriv2whkf-alpha-1.0.drv' failed

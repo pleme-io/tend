@@ -42,6 +42,7 @@ pub(crate) struct ExecOptions {
     pub gate_timeout_secs: u64,
     pub on_push_reject: PushReject,
     pub gate_slice: Option<String>,
+    pub gate_keep_going: bool,
 }
 
 /// Outcome of a single chain step's execution.
@@ -112,16 +113,37 @@ pub(crate) enum StepOutcome {
 /// class it exists for: a missing attribute, a bad follows, a module that
 /// no longer type-checks.
 pub(crate) fn verify_flake_evaluates(repo_path: &std::path::Path) -> Option<String> {
-    verify_flake(repo_path, FlakeGate::Eval, SUBPROCESS_DEADLINE_SECS, None)
+    verify_flake(
+        repo_path,
+        &GateRun {
+            gate: FlakeGate::Eval,
+            timeout_secs: SUBPROCESS_DEADLINE_SECS,
+            slice: None,
+            keep_going: true,
+        },
+    )
 }
 
-pub(crate) fn verify_flake(
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GateRun {
+    pub gate: FlakeGate,
+    pub timeout_secs: u64,
+    pub slice: Option<String>,
+    pub keep_going: bool,
+}
+
+pub(crate) fn verify_flake(repo_path: &std::path::Path, run: &GateRun) -> Option<String> {
+    gate_flake(repo_path, run).map(|r| r.reason)
+}
+
+pub(crate) fn gate_flake(
     repo_path: &std::path::Path,
-    gate: FlakeGate,
-    timeout_secs: u64,
-    slice: Option<&str>,
-) -> Option<String> {
-    let run = |impure| run_flake_check(repo_path, impure, gate, timeout_secs, slice);
+    spec: &GateRun,
+) -> Option<crate::gate_report::GateReport> {
+    let run = |impure| run_flake_check(repo_path, impure, spec);
+    let report = |stderr: &str, mode: &str| {
+        failure_reason(stderr, mode).map(|reason| gate_report_of(repo_path, spec, stderr, reason))
+    };
     match run(false) {
         Ok(o) if o.status.success() => None,
         Ok(o) => {
@@ -132,16 +154,38 @@ pub(crate) fn verify_flake(
                 // retry is a real failure, not a second chance.
                 return match run(true) {
                     Ok(i) if i.status.success() => None,
-                    Ok(i) => failure_reason(&String::from_utf8_lossy(&i.stderr), "--impure"),
-                    Err(e) => Some(e.to_string()),
+                    Ok(i) => report(&String::from_utf8_lossy(&i.stderr), "--impure"),
+                    Err(e) => Some(gate_report_of(repo_path, spec, "", e.to_string())),
                 };
             }
-            failure_reason(&stderr, "")
+            report(&stderr, "")
         }
         // nix absent or unrunnable is not evidence the flake is bad, but it
         // is not evidence it is good either — and this gate exists to stop
         // unverified pushes, so "cannot verify" blocks like "failed".
-        Err(e) => Some(e.to_string()),
+        Err(e) => Some(gate_report_of(repo_path, spec, "", e.to_string())),
+    }
+}
+
+fn gate_report_of(
+    repo_path: &std::path::Path,
+    spec: &GateRun,
+    stderr: &str,
+    reason: String,
+) -> crate::gate_report::GateReport {
+    let own = repo_path
+        .canonicalize()
+        .unwrap_or_else(|_| repo_path.to_path_buf())
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "self".to_string());
+    let inputs = crate::gate_report::owners_of(repo_path);
+    crate::gate_report::GateReport {
+        failures: crate::gate_report::parse(stderr, &inputs, &own),
+        repo: own,
+        gate: spec.gate,
+        keep_going: spec.keep_going,
+        reason,
     }
 }
 
@@ -174,22 +218,22 @@ fn failure_reason(stderr: &str, mode: &str) -> Option<String> {
 fn run_flake_check(
     repo_path: &std::path::Path,
     impure: bool,
-    gate: FlakeGate,
-    timeout_secs: u64,
-    slice: Option<&str>,
+    spec: &GateRun,
 ) -> Result<std::process::Output> {
-    let args = flake_check_args(impure, gate);
+    let args = flake_check_args(impure, spec.gate, spec.keep_going);
     let what = if impure {
         "nix flake check --impure"
     } else {
         "nix flake check"
     };
-    let deadline = if timeout_secs == 0 {
+    let deadline = if spec.timeout_secs == 0 {
         SUBPROCESS_DEADLINE_SECS
     } else {
-        timeout_secs
+        spec.timeout_secs
     };
-    let argv = gate_argv("nix", &args, slice, deadline, &|k| std::env::var(k).ok());
+    let argv = gate_argv("nix", &args, spec.slice.as_deref(), deadline, &|k| {
+        std::env::var(k).ok()
+    });
     let mut c = Command::new(&argv[0]);
     c.args(&argv[1..]).current_dir(repo_path);
     run_bounded_sync(c, deadline, what)
@@ -260,10 +304,17 @@ fn uid_of(env: &dyn Fn(&str) -> Option<String>) -> String {
         .unwrap_or_else(|| "nobody".to_string())
 }
 
-pub(crate) fn flake_check_args(impure: bool, gate: FlakeGate) -> Vec<&'static str> {
+pub(crate) fn flake_check_args(
+    impure: bool,
+    gate: FlakeGate,
+    keep_going: bool,
+) -> Vec<&'static str> {
     let mut args = vec!["flake", "check"];
     if gate == FlakeGate::Eval {
         args.push("--no-build");
+    }
+    if keep_going {
+        args.push("--keep-going");
     }
     args.push("--no-warn-dirty");
     if impure {
@@ -757,13 +808,17 @@ pub(crate) fn execute_update_chain(
         // the dirty-tree note above): one input's bad bump must not stop
         // every other repo from updating.
         if !opts.skip_verify {
-            let bad = verify_flake(
+            let bad = gate_flake(
                 &repo_path,
-                opts.gate,
-                opts.gate_timeout_secs,
-                opts.gate_slice.as_deref(),
+                &GateRun {
+                    gate: opts.gate,
+                    timeout_secs: opts.gate_timeout_secs,
+                    slice: opts.gate_slice.clone(),
+                    keep_going: opts.gate_keep_going,
+                },
             );
-            if let Some(reason) = bad {
+            if let Some(report) = bad {
+                let reason = report.reason.clone();
                 crate::flake_held::record(
                     &held_path,
                     crate::flake_held::HeldBump {
@@ -773,6 +828,7 @@ pub(crate) fn execute_update_chain(
                         gate: opts.gate,
                         reason: reason.clone(),
                         held_unix: crate::flake_held::now_unix(),
+                        failures: report.failures,
                     },
                 );
                 // Revert the lock we just wrote: leaving a broken update in
@@ -1573,7 +1629,7 @@ mod tests {
             ("pin_chain", include_str!("pin_chain.rs")),
         ] {
             assert!(
-                src.contains("flake::verify_flake"),
+                src.contains("flake::verify_flake") || src.contains("flake::gate_flake"),
                 "{name} commits and pushes a flake change without calling \
                  flake::verify_flake_evaluates — three copies of a safety rule \
                  is three chances for one to be the stale one, which is exactly \
@@ -2178,12 +2234,23 @@ mod gate_tests {
 
     #[test]
     fn the_build_gate_realises_checks_and_the_eval_gate_does_not() {
-        assert!(!flake_check_args(false, FlakeGate::Build).contains(&"--no-build"));
-        assert!(flake_check_args(false, FlakeGate::Eval).contains(&"--no-build"));
+        assert!(!flake_check_args(false, FlakeGate::Build, false).contains(&"--no-build"));
+        assert!(flake_check_args(false, FlakeGate::Eval, false).contains(&"--no-build"));
         assert_eq!(
-            flake_check_args(true, FlakeGate::Build),
+            flake_check_args(true, FlakeGate::Build, false),
             vec!["flake", "check", "--no-warn-dirty", "--impure"]
         );
+    }
+
+    #[test]
+    fn a_keep_going_gate_asks_nix_for_every_failure_and_the_switch_turns_it_off() {
+        assert_eq!(
+            flake_check_args(false, FlakeGate::Build, true),
+            vec!["flake", "check", "--keep-going", "--no-warn-dirty"]
+        );
+        assert!(!flake_check_args(false, FlakeGate::Build, false).contains(&"--keep-going"));
+        assert!(crate::config::FlakeUpdateDaemonConfig::default().gate_keep_going);
+        assert!(crate::config::FlakeRefreshConfig::default().gate_keep_going);
     }
 
     #[test]
@@ -2202,7 +2269,7 @@ mod gate_tests {
         };
         let argv = gate_argv(
             "nix",
-            &flake_check_args(false, FlakeGate::Build),
+            &flake_check_args(false, FlakeGate::Build, false),
             Some("system-build.slice"),
             3600,
             &env,

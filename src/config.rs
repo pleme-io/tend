@@ -256,6 +256,8 @@ pub struct FlakeUpdateDaemonConfig {
     pub exclude: Vec<String>,
     /// A system slice every gate run is placed in, through `systemd-run`. None: the gate runs in tend's own cgroup.
     pub gate_slice: Option<String>,
+    /// Run the gate with `--keep-going`, so one pass reports every failed derivation, grouped by owning input. Off: the gate stops at the first failure.
+    pub gate_keep_going: bool,
 }
 
 impl Default for FlakeUpdateDaemonConfig {
@@ -269,6 +271,7 @@ impl Default for FlakeUpdateDaemonConfig {
             on_push_reject: PushReject::default(),
             exclude: Vec::new(),
             gate_slice: None,
+            gate_keep_going: true,
         }
     }
 }
@@ -824,6 +827,7 @@ impl Default for FlakeRefreshConfig {
             gate: FlakeGate::Eval,
             gate_timeout: default_gate_timeout(),
             gate_slice: None,
+            gate_keep_going: true,
         }
     }
 }
@@ -891,6 +895,9 @@ pub struct FlakeRefreshConfig {
     #[serde(skip)]
     #[schemars(skip)]
     pub gate_slice: Option<String>,
+    /// Run the gate with `--keep-going`, so one pass reports every failed derivation (default: true).
+    #[serde(default = "default_true")]
+    pub gate_keep_going: bool,
 }
 
 fn default_gate_timeout() -> u64 {
@@ -1260,6 +1267,7 @@ impl shikumi::TieredConfig for FlakeRefreshConfig {
             gate: FlakeGate::Eval,
             gate_timeout: 0,
             gate_slice: None,
+            gate_keep_going: false,
         }
     }
     fn prescribed_default() -> Self {

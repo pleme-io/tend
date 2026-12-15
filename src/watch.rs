@@ -1233,12 +1233,16 @@ pub async fn run_watch_cycle(
                 // true, so a config saying only `flake_refresh: {enable:
                 // true}` gets an unguarded writer to main. Same gate as
                 // flake.rs and nixpkgs_align, shared not copied.
-                if let Some(reason) = crate::flake::verify_flake(
+                if let Some(report) = crate::flake::gate_flake(
                     &repo_dir,
-                    refresh_cfg.gate,
-                    refresh_cfg.gate_timeout,
-                    refresh_cfg.gate_slice.as_deref(),
+                    &crate::flake::GateRun {
+                        gate: refresh_cfg.gate,
+                        timeout_secs: refresh_cfg.gate_timeout,
+                        slice: refresh_cfg.gate_slice.clone(),
+                        keep_going: refresh_cfg.gate_keep_going,
+                    },
                 ) {
+                    let reason = report.reason.clone();
                     crate::flake_held::record(
                         &crate::flake_held::default_path(),
                         crate::flake_held::HeldBump {
@@ -1248,6 +1252,7 @@ pub async fn run_watch_cycle(
                             gate: refresh_cfg.gate,
                             reason: reason.clone(),
                             held_unix: crate::flake_held::now_unix(),
+                            failures: report.failures,
                         },
                     );
                     // Restore the lock: leaving a non-evaluating update in

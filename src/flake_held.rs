@@ -13,6 +13,8 @@ pub(crate) struct HeldBump {
     pub gate: FlakeGate,
     pub reason: String,
     pub held_unix: u64,
+    #[serde(default)]
+    pub failures: Vec<crate::gate_report::GateFailure>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,12 +77,9 @@ pub(crate) fn clear(path: &Path, workspace: &str, repo: &str) {
 pub(crate) fn lines(set: &HeldSet) -> Vec<String> {
     set.held
         .values()
-        .map(|b| {
-            let gate = match b.gate {
-                FlakeGate::Eval => "eval",
-                FlakeGate::Build => "build",
-            };
-            [
+        .flat_map(|b| {
+            let gate = crate::gate_report::gate_name(b.gate);
+            std::iter::once([
                 "held ",
                 &b.workspace,
                 "/",
@@ -92,7 +91,8 @@ pub(crate) fn lines(set: &HeldSet) -> Vec<String> {
                 ": ",
                 &b.reason,
             ]
-            .concat()
+            .concat())
+            .chain(crate::gate_report::failure_lines(&b.failures))
         })
         .collect()
 }
@@ -109,6 +109,7 @@ mod tests {
             gate: FlakeGate::Build,
             reason: "error: check failed".into(),
             held_unix: 1,
+            failures: Vec::new(),
         }
     }
 
@@ -127,10 +128,49 @@ mod tests {
             "held pleme-io/blackmatter (substrate) gate=build: error: check failed"
         );
         clear(&path, "pleme-io", "nix");
+        assert!(lines(&read(&path)).iter().all(|l| l.starts_with("held ")));
         let set = read(&path);
         assert_eq!(
             set.held.keys().collect::<Vec<_>>(),
             vec!["pleme-io/blackmatter"]
         );
+    }
+
+    #[test]
+    fn a_held_bump_lists_every_failure_by_owning_input() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("held.json");
+        let failure = |input: &str, drv: &str| crate::gate_report::GateFailure {
+            input: input.into(),
+            derivation: drv.into(),
+            first_error: ["error: ", drv, " is broken"].concat(),
+        };
+        record(
+            &path,
+            HeldBump {
+                failures: vec![
+                    failure("rubrica", "rubrica-0.2.0"),
+                    failure("kakehashi", "kakehashi-0.3.1"),
+                    failure("nix", "blue-check"),
+                ],
+                ..bump("nix")
+            },
+        );
+        assert_eq!(
+            lines(&read(&path)),
+            vec![
+                "held pleme-io/nix (substrate) gate=build: error: check failed",
+                "  kakehashi: kakehashi-0.3.1: error: kakehashi-0.3.1 is broken",
+                "  nix: blue-check: error: blue-check is broken",
+                "  rubrica: rubrica-0.2.0: error: rubrica-0.2.0 is broken",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_held_record_written_before_failures_existed_still_reads() {
+        let old = r#"{"held":{"pleme-io/nix":{"workspace":"pleme-io","repo":"nix","inputs":["blue"],"gate":"build","reason":"r","held_unix":1}}}"#;
+        let set: HeldSet = serde_json::from_str(old).unwrap();
+        assert!(set.held["pleme-io/nix"].failures.is_empty());
     }
 }

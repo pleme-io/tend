@@ -49,6 +49,7 @@ mod failure;
 mod flake;
 mod flake_graph;
 mod flake_held;
+mod gate_report;
 mod pin_chain;
 mod flake_lock;
 mod git;
@@ -189,6 +190,15 @@ enum Commands {
     Drift {
         #[command(subcommand)]
         action: DriftAction,
+    },
+
+    #[command(
+        about = "The flake gate's full failure set: every failed derivation, grouped by owning input",
+        long_about = "Runs the lock chain's gate (flake_update_daemon gate, timeout, slice, gate_keep_going) on one repo, with --keep-going unless turned off, and prints every failed derivation with its first error line, grouped by the flake input that owns it. Run it before a fix loop: one pass names the whole set. Writes nothing. Exit 1 when the gate fails."
+    )]
+    Gate {
+        #[command(subcommand)]
+        action: GateAction,
     },
 
     #[command(
@@ -712,6 +722,57 @@ enum SprawlAction {
 }
 
 #[derive(Subcommand)]
+enum GateAction {
+    #[command(about = "Gate one repo and report every failed derivation; writes nothing")]
+    Report {
+        #[arg(help = "A repo path, or a repo name in a configured workspace")]
+        repo: String,
+        #[arg(long, value_enum, help = "eval or build; default: flake_update_daemon.gate")]
+        gate: Option<GateArg>,
+        #[arg(long, help = "Stop at the first failure (gate_keep_going off for this run)")]
+        fail_fast: bool,
+        #[arg(long, help = "Emit the report as JSON")]
+        json: bool,
+    },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum GateArg {
+    Eval,
+    Build,
+}
+
+fn resolve_gate_repo(repo: &str, workspaces: &[config::Workspace]) -> Result<PathBuf> {
+    let direct = PathBuf::from(shellexpand::tilde(repo).into_owned());
+    if direct.join("flake.nix").exists() {
+        return Ok(direct);
+    }
+    workspaces
+        .iter()
+        .filter_map(|ws| ws.resolved_base_dir().ok())
+        .map(|base| base.join(repo))
+        .find(|p| p.join("flake.nix").exists())
+        .ok_or_else(|| anyhow::anyhow!("no flake.nix at {repo} or in any workspace"))
+}
+
+fn gate_run_for(
+    cfg: &config::FlakeUpdateDaemonConfig,
+    gate: Option<GateArg>,
+    fail_fast: bool,
+) -> flake::GateRun {
+    flake::GateRun {
+        gate: match gate {
+            Some(GateArg::Eval) => config::FlakeGate::Eval,
+            Some(GateArg::Build) => config::FlakeGate::Build,
+            None => cfg.gate,
+        },
+        timeout_secs: cfg.gate_timeout,
+        slice: cfg.gate_slice.clone(),
+        keep_going: cfg.gate_keep_going && !fail_fast,
+    }
+}
+
+#[derive(Subcommand)]
 enum DriftAction {
     #[command(about = "Show the last sweep's verdicts and findings; runs no check")]
     Report {
@@ -1136,6 +1197,42 @@ async fn main() -> Result<()> {
                         sprawl::print_report(&report);
                     }
                 }
+            }
+        }
+
+        Commands::Gate {
+            action:
+                GateAction::Report {
+                    repo,
+                    gate,
+                    fail_fast,
+                    json,
+                },
+        } => {
+            let cfg = loader(none()).load()?;
+            let path = resolve_gate_repo(&repo, &cfg.workspaces)?;
+            let run = gate_run_for(&cfg.flake_update_daemon, gate, fail_fast);
+            let report = flake::gate_flake(&path, &run);
+            match (&report, json) {
+                (Some(r), true) => println!("{}", serde_json::to_string_pretty(r)?),
+                (None, true) => println!(
+                    "{}",
+                    serde_json::json!({ "repo": repo, "gate": gate_report::gate_name(run.gate), "keep_going": run.keep_going, "failures": [] })
+                ),
+                (Some(r), false) => {
+                    for line in r.lines() {
+                        println!("{line}");
+                    }
+                    println!("reason: {}", r.reason);
+                }
+                (None, false) => println!(
+                    "gate {} {}: passed",
+                    gate_report::gate_name(run.gate),
+                    path.display()
+                ),
+            }
+            if report.is_some() {
+                std::process::exit(1);
             }
         }
 
@@ -2020,6 +2117,7 @@ async fn main() -> Result<()> {
                 gate_timeout_secs: 0,
                 on_push_reject: config::PushReject::Rebase,
                 gate_slice: None,
+                gate_keep_going: true,
             };
 
             let github_client = github::HttpGitHubClient::new()?;
@@ -2676,6 +2774,7 @@ fn daemon_exec_options(
         gate_timeout_secs: cfg.gate_timeout,
         on_push_reject: cfg.on_push_reject,
         gate_slice: cfg.gate_slice.clone(),
+        gate_keep_going: cfg.gate_keep_going,
     }
 }
 
@@ -3066,8 +3165,19 @@ mod tests {
         assert_eq!(opts.gate_timeout_secs, 5400);
         assert_eq!(opts.on_push_reject, config::PushReject::Regate);
         assert!(!opts.skip_verify);
+        assert!(opts.gate_keep_going);
         assert_eq!(cfg.exclude, vec!["nix".to_string()]);
+        let off: config::FlakeUpdateDaemonConfig =
+            serde_json::from_value(serde_json::json!({ "gate_keep_going": false })).unwrap();
+        assert!(!daemon_exec_options(&off, true, false).gate_keep_going);
         let absent = config::FlakeUpdateDaemonConfig::default();
+        assert!(gate_run_for(&absent, None, false).keep_going);
+        assert!(!gate_run_for(&absent, None, true).keep_going);
+        assert!(!gate_run_for(&off, Some(GateArg::Build), false).keep_going);
+        assert_eq!(
+            gate_run_for(&absent, Some(GateArg::Build), false).gate,
+            config::FlakeGate::Build
+        );
         assert_eq!(
             (absent.gate, absent.on_push_reject),
             (config::FlakeGate::Eval, config::PushReject::Rebase)
