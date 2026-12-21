@@ -2,7 +2,10 @@
 //! parent's lock plus the update its message names (`nix flake update a b`,
 //! the names ending at the first `;` or `(`; no clause runs `nix flake lock`).
 //! The nix pre-push gate (`lib/flake-gate/backwards.b`) refuses a lock commit
-//! that is not that reproduction and names this verb as the repair.
+//! that is not that reproduction and names this verb as the repair. It fetches
+//! the upstream first; a range that holds a merge commit, or a branch that
+//! fell behind its upstream, is replayed linearly onto the upstream, merges
+//! dropped, so one run always leaves a branch the gate accepts.
 
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
@@ -129,18 +132,24 @@ pub(crate) fn relock(opts: &RelockOpts, git: &Git, locker: &dyn Locker) -> Resul
     let head = git.out(&repo, &["rev-parse", "HEAD"])?;
     git.out(&repo, &["symbolic-ref", "-q", "HEAD"])
         .context("relock rewrites a branch; HEAD is detached")?;
-    let base = git
-        .out(&repo, &["rev-parse", "@{upstream}"])
+    let upstream = git
+        .out(&repo, &["rev-parse", "--abbrev-ref", "@{upstream}"])
         .context("relock reads the push range as @{upstream}..HEAD; this branch has no upstream")?;
-    let range = format!("{base}..{head}");
-    if !git
-        .out(&repo, &["rev-list", "--merges", &range])?
-        .is_empty()
-    {
-        bail!("the push range {range} holds a merge commit; relock replays linear history only");
+    if let Some((remote, _)) = upstream.split_once('/') {
+        git.out(&repo, &["fetch", "--quiet", remote])?;
     }
+    let base = git.out(&repo, &["rev-parse", "@{upstream}"])?;
+    let range = format!("{base}..{head}");
+    let merges = !git
+        .out(&repo, &["rev-list", "--merges", &range])?
+        .is_empty();
+    let behind = !git
+        .run(&repo, &["merge-base", "--is-ancestor", &base, &head])?
+        .status
+        .success();
+    let linearize = merges || behind;
     let commits: Vec<String> = git
-        .out(&repo, &["rev-list", "--reverse", &range])?
+        .out(&repo, &["rev-list", "--reverse", "--no-merges", &range])?
         .lines()
         .map(str::to_string)
         .collect();
@@ -161,13 +170,18 @@ pub(crate) fn relock(opts: &RelockOpts, git: &Git, locker: &dyn Locker) -> Resul
             .cloned()
             .collect(),
     };
-    let Some(first) = commits.iter().position(|c| targets.contains(c)) else {
-        return Ok(RelockReport {
-            head_before: head.clone(),
-            head_after: head,
-            relocked: vec![],
-            applied: false,
-        });
+    let (onto, first) = if linearize {
+        (base.clone(), 0)
+    } else {
+        let Some(first) = commits.iter().position(|c| targets.contains(c)) else {
+            return Ok(RelockReport {
+                head_before: head.clone(),
+                head_after: head,
+                relocked: vec![],
+                applied: false,
+            });
+        };
+        (format!("{}^", commits[first]), first)
     };
 
     let nanos = std::time::SystemTime::now()
@@ -175,7 +189,6 @@ pub(crate) fn relock(opts: &RelockOpts, git: &Git, locker: &dyn Locker) -> Resul
         .map_or(0, |d| d.as_nanos());
     let tree = std::env::temp_dir().join(format!("tend-relock-{}-{nanos}", std::process::id()));
     let tree_s = tree.to_string_lossy().to_string();
-    let onto = format!("{}^", commits[first]);
     git.out(
         &repo,
         &["worktree", "add", "--detach", "--quiet", &tree_s, &onto],
@@ -489,6 +502,117 @@ mod tests {
         assert!(!dry.applied);
         assert!(dry.relocked[0].changed);
         assert_eq!(tgit(&work, &["rev-parse", "HEAD"]), head);
+    }
+
+    fn advance_origin(root: &Path, file: &str) {
+        let other = root.join(format!("other-{file}"));
+        tgit(
+            root,
+            &[
+                "clone",
+                "-q",
+                root.join("origin.git").to_str().unwrap(),
+                other.to_str().unwrap(),
+            ],
+        );
+        std::fs::write(other.join(file), "x").unwrap();
+        tgit(&other, &["add", file]);
+        tgit(
+            &other,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-q",
+                "-m",
+                "upstream moved",
+            ],
+        );
+        tgit(&other, &["push", "-q", "origin", "main"]);
+    }
+
+    fn linear_on_origin(work: &Path) {
+        assert_eq!(
+            tgit(work, &["rev-list", "--merges", "@{upstream}..HEAD"]),
+            ""
+        );
+        assert_eq!(
+            tgit(work, &["rev-parse", "HEAD^"]),
+            tgit(work, &["rev-parse", "@{upstream}"])
+        );
+        assert_eq!(
+            tgit(work, &["log", "-1", "--format=%s"]),
+            "flake.lock: nix flake update a"
+        );
+        let lock = lock_at(work, "HEAD");
+        assert_eq!(rev_of(&lock, "a"), "a2");
+        assert_eq!(
+            rev_of(&lock, "b"),
+            rev_of(&lock_at(work, "@{upstream}"), "b")
+        );
+    }
+
+    #[test]
+    fn a_push_range_with_a_merge_is_replayed_linearly_onto_the_upstream() {
+        let (root, work) = repo_on_main();
+        commit_lock(&work, "stale.lock", "flake.lock: nix flake update a");
+        advance_origin(root.path(), "upstream-file");
+        tgit(&work, &["fetch", "-q", "origin"]);
+        tgit(
+            &work,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "merge",
+                "-q",
+                "--no-edit",
+                "origin/main",
+            ],
+        );
+        assert_ne!(
+            tgit(&work, &["rev-list", "--merges", "@{upstream}..HEAD"]),
+            ""
+        );
+
+        let report = relock(
+            &RelockOpts {
+                repo: work.clone(),
+                commit: None,
+                dry_run: false,
+            },
+            &isolated(),
+            &Newest,
+        )
+        .unwrap();
+
+        assert!(report.applied);
+        assert_eq!(report.relocked.len(), 1);
+        linear_on_origin(&work);
+        assert!(work.join("upstream-file").exists());
+    }
+
+    #[test]
+    fn a_branch_behind_its_upstream_is_fetched_and_replayed_onto_it() {
+        let (root, work) = repo_on_main();
+        commit_lock(&work, "stale.lock", "flake.lock: nix flake update a");
+        advance_origin(root.path(), "upstream-file");
+
+        relock(
+            &RelockOpts {
+                repo: work.clone(),
+                commit: None,
+                dry_run: false,
+            },
+            &isolated(),
+            &Newest,
+        )
+        .unwrap();
+
+        linear_on_origin(&work);
     }
 
     #[test]
