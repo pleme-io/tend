@@ -20,6 +20,14 @@ pub(crate) enum DeriveSkip {
 
 impl FlakeGraph {
     pub(crate) fn derive(base_dir: &Path, org: &str) -> (Self, Vec<DeriveSkip>) {
+        Self::derive_with(base_dir, org, &HashMap::new())
+    }
+
+    pub(crate) fn derive_with(
+        base_dir: &Path,
+        org: &str,
+        explicit: &HashMap<String, Vec<String>>,
+    ) -> (Self, Vec<DeriveSkip>) {
         let mut repos: Vec<String> = std::fs::read_dir(base_dir)
             .map(|rd| {
                 rd.filter_map(|e| e.ok())
@@ -45,6 +53,7 @@ impl FlakeGraph {
                 }),
             }
         }
+        let mut graph = graph.with_overrides(explicit);
         graph.break_cycles(&mut skips);
         (graph, skips)
     }
@@ -200,16 +209,24 @@ impl FlakeGraph {
 
     pub(crate) fn with_overrides(mut self, explicit: &HashMap<String, Vec<String>>) -> Self {
         for (repo, deps) in explicit {
-            self.deps.insert(repo.clone(), deps.clone());
-            self.input_names.remove(repo);
+            let merged = self.deps.entry(repo.clone()).or_default();
+            for dep in deps {
+                if !merged.contains(dep) {
+                    merged.push(dep.clone());
+                }
+            }
+            merged.sort();
         }
         self
     }
 
     pub(crate) fn for_workspace(ws: &Workspace) -> anyhow::Result<(Self, Vec<DeriveSkip>)> {
         let org = ws.org.clone().unwrap_or_else(|| ws.name.clone());
-        let (g, skips) = Self::derive(&ws.resolved_base_dir()?, &org);
-        Ok((g.with_overrides(&ws.flake_deps), skips))
+        Ok(Self::derive_with(
+            &ws.resolved_base_dir()?,
+            &org,
+            &ws.flake_deps,
+        ))
     }
 
     pub(crate) fn deps(&self) -> &HashMap<String, Vec<String>> {
@@ -333,8 +350,75 @@ mod tests {
         let (g, _) = FlakeGraph::derive(dir.path(), "pleme-io");
         let explicit = HashMap::from([("app-b".to_string(), vec!["lib-a".to_string()])]);
         let g = g.with_overrides(&explicit);
-        assert_eq!(g.deps()["app-b"], vec!["lib-a"]);
+        assert_eq!(g.deps()["app-b"], vec!["lib-a", "substrate"]);
         assert_eq!(g.deps()["lib-a"], vec!["substrate"]);
+    }
+
+    fn nix_lock() -> String {
+        let github = |owner: &str, repo: &str| serde_json::json!({"locked": {"type": "github", "owner": owner, "repo": repo, "rev": "0"}});
+        let mut helmworks_src = github("pleme-io", "helmworks");
+        helmworks_src["inputs"] = serde_json::json!({"helmworks": "helmworks_2"});
+        serde_json::json!({
+            "nodes": {
+                "root": {"inputs": {
+                    "blackmatter": "blackmatter",
+                    "helmworks-src": "helmworks-src",
+                    "pangea-operator": "pangea-operator",
+                    "pangea-operator-src": "pangea-operator-src",
+                    "nixpkgs": ["blackmatter", "nixpkgs"]
+                }},
+                "blackmatter": github("pleme-io", "blackmatter"),
+                "helmworks-src": helmworks_src,
+                "helmworks_2": github("pleme-io", "helmworks"),
+                "pangea-operator": github("pleme-io", "pangea-operator"),
+                "pangea-operator-src": github("pleme-io", "pangea-operator"),
+            },
+            "root": "root",
+            "version": 7
+        })
+        .to_string()
+    }
+
+    fn nix_fixture() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        write_repo(d, "pangea-operator", Some(lock(&[])));
+        write_repo(d, "blackmatter", Some(lock(&[])));
+        write_repo(
+            d,
+            "helmworks",
+            Some(lock(&[("pangea-operator", "pleme-io", "pangea-operator")])),
+        );
+        write_repo(d, "nix", Some(nix_lock()));
+        dir
+    }
+
+    #[test]
+    fn a_static_flake_deps_entry_adds_to_the_lock_derived_edges_of_nix() {
+        let dir = nix_fixture();
+        let explicit = HashMap::from([("nix".to_string(), vec!["blackmatter".to_string()])]);
+        let (g, _) = FlakeGraph::derive_with(dir.path(), "pleme-io", &explicit);
+        let chain = g.to_input_names(compute_update_chain("pangea-operator", g.deps()).unwrap());
+        let nix = chain.iter().find(|s| s.repo == "nix").expect("nix step");
+        assert_eq!(
+            nix.inputs,
+            vec!["helmworks-src", "pangea-operator", "pangea-operator-src"]
+        );
+        let message = crate::flake::lock_commit_message(&nix.inputs, None);
+        assert_eq!(
+            crate::relock::named_inputs(&message),
+            Some(nix.inputs.clone())
+        );
+    }
+
+    #[test]
+    fn a_static_dep_whose_input_name_differs_from_the_repo_name_names_the_input() {
+        let dir = nix_fixture();
+        let explicit = HashMap::from([("nix".to_string(), vec!["helmworks".to_string()])]);
+        let (g, _) = FlakeGraph::derive_with(dir.path(), "pleme-io", &explicit);
+        let chain = g.to_input_names(compute_update_chain("helmworks", g.deps()).unwrap());
+        let nix = chain.iter().find(|s| s.repo == "nix").expect("nix step");
+        assert_eq!(nix.inputs, vec!["helmworks-src"]);
     }
 
     #[test]
