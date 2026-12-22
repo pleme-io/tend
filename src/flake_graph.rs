@@ -237,7 +237,7 @@ impl FlakeGraph {
         steps
             .into_iter()
             .map(|s| {
-                let inputs = match self.input_names.get(&s.repo) {
+                let named: Vec<String> = match self.input_names.get(&s.repo) {
                     Some(names) => s
                         .inputs
                         .iter()
@@ -245,6 +245,12 @@ impl FlakeGraph {
                         .collect(),
                     None => s.inputs,
                 };
+                let mut inputs: Vec<String> = Vec::with_capacity(named.len());
+                for name in named {
+                    if !inputs.contains(&name) {
+                        inputs.push(name);
+                    }
+                }
                 UpdateStep {
                     repo: s.repo,
                     inputs,
@@ -419,6 +425,24 @@ mod tests {
         let chain = g.to_input_names(compute_update_chain("helmworks", g.deps()).unwrap());
         let nix = chain.iter().find(|s| s.repo == "nix").expect("nix step");
         assert_eq!(nix.inputs, vec!["helmworks-src"]);
+    }
+
+    #[test]
+    fn a_static_dep_spelled_as_a_derived_input_name_is_named_once() {
+        let dir = nix_fixture();
+        let explicit = HashMap::from([("nix".to_string(), vec!["helmworks-src".to_string()])]);
+        let (g, _) = FlakeGraph::derive_with(dir.path(), "pleme-io", &explicit);
+        let chain = g.to_input_names(crate::flake::compute_update_chain_all(g.deps()).unwrap());
+        let nix = chain.iter().find(|s| s.repo == "nix").expect("nix step");
+        assert_eq!(
+            nix.inputs,
+            vec![
+                "blackmatter",
+                "helmworks-src",
+                "pangea-operator",
+                "pangea-operator-src"
+            ]
+        );
     }
 
     #[test]
