@@ -1199,8 +1199,10 @@ pub(crate) async fn filter_to_divergent(
         return Ok((chain, Vec::new()));
     };
     let base_dir = workspace.resolved_base_dir()?;
+    let org = workspace.org.as_deref().unwrap_or(&workspace.name);
     let mut keep = Vec::new();
     let mut dropped = Vec::new();
+    let mut pushed: HashSet<String> = HashSet::new();
 
     for step in chain {
         let repo_path = base_dir.join(&step.repo);
@@ -1208,11 +1210,13 @@ pub(crate) async fn filter_to_divergent(
         // If the repo isn't resident, or its lock is missing, leave the step
         // in. `nix flake update` will handle bootstrapping after auto-clone.
         if !lock_path.exists() {
+            pushed.insert(step.repo.to_ascii_lowercase());
             keep.push(step);
             continue;
         }
         let Ok(lock) = FlakeLock::read(&lock_path) else {
             // Corrupt / unparseable — don't silently drop work.
+            pushed.insert(step.repo.to_ascii_lowercase());
             keep.push(step);
             continue;
         };
@@ -1221,6 +1225,12 @@ pub(crate) async fn filter_to_divergent(
         let mut unknown = Vec::new();
         for input in &step.inputs {
             match lock.locked_input(input) {
+                Some(locked)
+                    if locked.owner.eq_ignore_ascii_case(org)
+                        && pushed.contains(&locked.repo.to_ascii_lowercase()) =>
+                {
+                    divergent.push(input.clone());
+                }
                 Some(locked) => {
                     let upstream_rev = upstream
                         .head_sha(&locked.owner, &locked.repo, &locked.tracked_ref)
@@ -1241,10 +1251,12 @@ pub(crate) async fn filter_to_divergent(
         // regardless of whether inputs are converged.
         let is_dirty = check_repo_dirty(&repo_path)?;
         if is_dirty {
+            pushed.insert(step.repo.to_ascii_lowercase());
             keep.push(step);
         } else if divergent.is_empty() && unknown.is_empty() {
             dropped.push(step);
         } else {
+            pushed.insert(step.repo.to_ascii_lowercase());
             let mut narrowed = step;
             narrowed.inputs = divergent.into_iter().chain(unknown).collect();
             keep.push(narrowed);
@@ -2371,5 +2383,100 @@ mod gate_tests {
             &["log", "--format=%s", "main"],
         );
         assert!(!remote.contains("lock"), "{remote}");
+    }
+}
+
+#[cfg(test)]
+mod preflight_tests {
+    use super::*;
+    use crate::head_cache::UpstreamHead;
+    use crate::test_support::git;
+    use std::collections::HashMap;
+
+    struct Heads(HashMap<String, String>);
+
+    #[async_trait::async_trait]
+    impl UpstreamHead for Heads {
+        async fn head_sha(&self, owner: &str, repo: &str, _branch: &str) -> Result<String> {
+            Ok(self
+                .0
+                .get(&format!("{owner}/{repo}"))
+                .cloned()
+                .unwrap_or_default())
+        }
+    }
+
+    fn repo_with_lock(base: &Path, name: &str, input: &str, locks: &str, rev: &str) {
+        let dir = base.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let lock = serde_json::json!({
+            "nodes": {
+                "root": {"inputs": {input: input}},
+                input: {
+                    "locked": {"type": "github", "owner": "pleme-io", "repo": locks, "rev": rev},
+                    "original": {"type": "github", "owner": "pleme-io", "repo": locks}
+                }
+            },
+            "root": "root",
+            "version": 7
+        });
+        std::fs::write(dir.join("flake.nix"), "{}").unwrap();
+        std::fs::write(dir.join("flake.lock"), lock.to_string()).unwrap();
+        git(&dir, &["init", "-q", "-b", "main"]);
+        git(&dir, &["add", "-A"]);
+        git(&dir, &["commit", "-q", "-m", "init"]);
+    }
+
+    #[tokio::test]
+    async fn an_input_whose_repo_an_earlier_step_pushes_stays_in_the_chain() {
+        let base = tempfile::tempdir().unwrap();
+        repo_with_lock(base.path(), "x", "sub", "sub", "old");
+        repo_with_lock(base.path(), "app", "x-src", "x", "x0");
+        let mut ws = Workspace::test_default("pleme-io");
+        ws.base_dir = base.path().to_string_lossy().into_owned();
+        let heads = Heads(HashMap::from([
+            ("pleme-io/sub".to_string(), "new".to_string()),
+            ("pleme-io/x".to_string(), "x0".to_string()),
+        ]));
+        let chain = vec![
+            UpdateStep {
+                repo: "x".into(),
+                inputs: vec!["sub".into()],
+            },
+            UpdateStep {
+                repo: "app".into(),
+                inputs: vec!["x-src".into()],
+            },
+        ];
+        let (keep, dropped) = filter_to_divergent(&ws, chain, Some(&heads)).await.unwrap();
+        assert!(dropped.is_empty(), "{dropped:?}");
+        let app = keep.iter().find(|s| s.repo == "app").expect("app step");
+        assert_eq!(app.inputs, vec!["x-src"]);
+    }
+
+    #[tokio::test]
+    async fn an_input_at_upstream_head_whose_repo_no_step_pushes_is_still_dropped() {
+        let base = tempfile::tempdir().unwrap();
+        repo_with_lock(base.path(), "x", "sub", "sub", "new");
+        repo_with_lock(base.path(), "app", "x-src", "x", "x0");
+        let mut ws = Workspace::test_default("pleme-io");
+        ws.base_dir = base.path().to_string_lossy().into_owned();
+        let heads = Heads(HashMap::from([
+            ("pleme-io/sub".to_string(), "new".to_string()),
+            ("pleme-io/x".to_string(), "x0".to_string()),
+        ]));
+        let chain = vec![
+            UpdateStep {
+                repo: "x".into(),
+                inputs: vec!["sub".into()],
+            },
+            UpdateStep {
+                repo: "app".into(),
+                inputs: vec!["x-src".into()],
+            },
+        ];
+        let (keep, dropped) = filter_to_divergent(&ws, chain, Some(&heads)).await.unwrap();
+        assert!(keep.is_empty(), "{keep:?}");
+        assert_eq!(dropped.len(), 2);
     }
 }
