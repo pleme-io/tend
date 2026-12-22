@@ -308,6 +308,8 @@ pub struct FlakeFlowConfig {
     pub build: KindBudget,
     /// Scale each kind's concurrency down by host pressure (disk, fd, load). Off: the declared maxima stand.
     pub pressure_scaling: bool,
+    /// Where every run writes its heartbeat (`ok` or `blocked` with each blocked step, its cause and fix). None: `~/.cache/tend/daemon/flake-update-beat.json`.
+    pub beat_path: Option<std::path::PathBuf>,
 }
 
 impl Default for FlakeFlowConfig {
@@ -322,6 +324,7 @@ impl Default for FlakeFlowConfig {
                 deadline: None,
             },
             pressure_scaling: true,
+            beat_path: None,
         }
     }
 }

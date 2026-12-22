@@ -2194,170 +2194,183 @@ async fn main() -> Result<()> {
             let mut summary = flake::ExecSummary::default();
             let mut reports: Vec<(String, flake_flow::FlowReport)> = Vec::new();
 
-            for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter.as_deref())? {
-                let (graph, derive_skips) = flake_graph::FlakeGraph::for_workspace(ws)?;
-                if !quiet {
-                    for skip in &derive_skips {
-                        if let flake_graph::DeriveSkip::CycleEdge { repo, dep } = skip {
+            let run: Result<()> = async {
+                for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter.as_deref())? {
+                    let (graph, derive_skips) = flake_graph::FlakeGraph::for_workspace(ws)?;
+                    if !quiet {
+                        for skip in &derive_skips {
+                            if let flake_graph::DeriveSkip::CycleEdge { repo, dep } = skip {
+                                eprintln!(
+                                    "{}: cycle edge {repo} -> {dep} left for the next cycle",
+                                    ws.name
+                                );
+                            }
+                        }
+                    }
+                    if graph.deps().is_empty() {
+                        continue;
+                    }
+
+                    let (label, chain) = if all {
+                        (
+                            "(all)".to_string(),
+                            graph.to_input_names(flake::compute_update_chain_all(graph.deps())?),
+                        )
+                    } else {
+                        let trigger = changed.as_deref().expect("validated above");
+                        (
+                            trigger.to_string(),
+                            graph.to_input_names(flake::compute_update_chain(trigger, graph.deps())?),
+                        )
+                    };
+
+                    if chain.is_empty() {
+                        if !quiet {
+                            println!("{}: no work for {}", ws.name, label);
+                        }
+                        continue;
+                    }
+
+                    let (chain, dropped) = if use_preflight {
+                        flake::filter_to_divergent(ws, chain, Some(&upstream)).await?
+                    } else {
+                        (chain, Vec::new())
+                    };
+
+                    if !quiet && !dropped.is_empty() {
+                        println!(
+                            "{}: pre-flight skipped {} converged step(s)",
+                            ws.name,
+                            dropped.len()
+                        );
+                    }
+                    // Check for dirty repos that need attention before declaring convergence
+                    let dirty_repos = flake::find_dirty_repos(ws)?;
+                    if !dirty_repos.is_empty() && chain.is_empty() {
+                        // Still try cargo updates for dirty repos before declaring no work to do
+                        if !quiet {
                             eprintln!(
-                                "{}: cycle edge {repo} -> {dep} left for the next cycle",
-                                ws.name
+                                "{}: found {} dirty repos (running cargo updates first): {}",
+                                ws.name,
+                                dirty_repos.len(),
+                                dirty_repos.join(", ")
                             );
                         }
                     }
-                }
-                if graph.deps().is_empty() {
-                    continue;
-                }
-
-                let (label, chain) = if all {
-                    (
-                        "(all)".to_string(),
-                        graph.to_input_names(flake::compute_update_chain_all(graph.deps())?),
-                    )
-                } else {
-                    let trigger = changed.as_deref().expect("validated above");
-                    (
-                        trigger.to_string(),
-                        graph.to_input_names(flake::compute_update_chain(trigger, graph.deps())?),
-                    )
-                };
-
-                if chain.is_empty() {
-                    if !quiet {
-                        println!("{}: no work for {}", ws.name, label);
-                    }
-                    continue;
-                }
-
-                let (chain, dropped) = if use_preflight {
-                    flake::filter_to_divergent(ws, chain, Some(&upstream)).await?
-                } else {
-                    (chain, Vec::new())
-                };
-
-                if !quiet && !dropped.is_empty() {
-                    println!(
-                        "{}: pre-flight skipped {} converged step(s)",
-                        ws.name,
-                        dropped.len()
-                    );
-                }
-                // Check for dirty repos that need attention before declaring convergence
-                let dirty_repos = flake::find_dirty_repos(ws)?;
-                if !dirty_repos.is_empty() && chain.is_empty() {
-                    // Still try cargo updates for dirty repos before declaring no work to do
-                    if !quiet {
-                        eprintln!(
-                            "{}: found {} dirty repos (running cargo updates first): {}",
-                            ws.name,
-                            dirty_repos.len(),
-                            dirty_repos.join(", ")
-                        );
-                    }
-                }
-                if chain.is_empty() && dirty_repos.is_empty() {
-                    if !quiet {
-                        println!("{}: converged — no work to do", ws.name);
-                    }
-                    audit_log.log(
-                        "flake_update_converged",
-                        serde_json::json!({ "workspace": ws.name }),
-                    );
-                    continue;
-                }
-
-                let plan = graph.plan(chain);
-                if !quiet {
-                    display::print_flake_plan(&ws.name, &label, &plan);
-                }
-                let limits =
-                    flake_flow::limits_for(&cfg.flake_flow, &ws.resolved_base_dir()?, quiet)?;
-                if !quiet {
-                    println!(
-                        "  concurrency: fetch {}, build {}\n",
-                        limits.fetch, limits.build
-                    );
-                }
-                let report =
-                    flake::execute_update_flow(ws, &plan, opts.clone(), &cfg.flake_flow, limits)?;
-                let ws_summary = report.summary();
-                if !quiet {
-                    display::print_flow_report(&ws.name, &report);
-                }
-                reports.push((ws.name.clone(), report));
-                summary.updated += ws_summary.updated;
-                summary.no_change += ws_summary.no_change;
-                summary.skipped += ws_summary.skipped;
-                // ── ★ THE FOURTH FIELD. Dropping it made an all-blocked run
-                // report success: `blocked` was counted in the chain and
-                // discarded here, so the CLI printed "done", exited 0, and
-                // the daemon doubled its backoff as if the fleet had
-                // converged. Counting a thing and then not reading it is
-                // the same defect as never counting it.
-                summary.blocked += ws_summary.blocked;
-
-                // Also run cargo updates for Rust repos that are dirty (have uncommitted changes)
-                // This catches repos that aren't in flake_deps but have Cargo.lock changes
-                let dirty_repos = flake::find_dirty_repos(ws)?;
-                let dirty_cargo_repos: Vec<String> = dirty_repos
-                    .into_iter()
-                    .filter(|r| {
-                        if let Ok(base_dir) = ws.resolved_base_dir() {
-                            base_dir.join(r).join("Cargo.lock").exists()
-                        } else {
-                            false
+                    if chain.is_empty() && dirty_repos.is_empty() {
+                        if !quiet {
+                            println!("{}: converged — no work to do", ws.name);
                         }
-                    })
-                    .collect();
-                if !dirty_cargo_repos.is_empty() && !opts.dry_run {
+                        audit_log.log(
+                            "flake_update_converged",
+                            serde_json::json!({ "workspace": ws.name }),
+                        );
+                        continue;
+                    }
+
+                    let plan = graph.plan(chain);
+                    if !quiet {
+                        display::print_flake_plan(&ws.name, &label, &plan);
+                    }
+                    let limits =
+                        flake_flow::limits_for(&cfg.flake_flow, &ws.resolved_base_dir()?, quiet)?;
                     if !quiet {
                         println!(
-                            "{}: running cargo updates for {} dirty Rust repos",
-                            ws.name,
-                            dirty_cargo_repos.len()
+                            "  concurrency: fetch {}, build {}\n",
+                            limits.fetch, limits.build
                         );
                     }
-                    // Pull first for each dirty cargo repo
-                    let base_dir = ws.resolved_base_dir()?;
-                    for repo in &dirty_cargo_repos {
-                        let repo_path = base_dir.join(repo);
-                        if repo_path.exists() {
-                            let _ = flake::git_pull_ff(&repo_path, repo, true);
-                        }
+                    let report =
+                        flake::execute_update_flow(ws, &plan, opts.clone(), &cfg.flake_flow, limits)?;
+                    let ws_summary = report.summary();
+                    if !quiet {
+                        display::print_flow_report(&ws.name, &report);
                     }
-                    let cargo_steps: Vec<flake::UpdateStep> = dirty_cargo_repos
-                        .iter()
-                        .map(|r| flake::UpdateStep {
-                            repo: r.clone(),
-                            inputs: vec!["cargo".to_string()],
+                    reports.push((ws.name.clone(), report));
+                    summary.updated += ws_summary.updated;
+                    summary.no_change += ws_summary.no_change;
+                    summary.skipped += ws_summary.skipped;
+                    // ── ★ THE FOURTH FIELD. Dropping it made an all-blocked run
+                    // report success: `blocked` was counted in the chain and
+                    // discarded here, so the CLI printed "done", exited 0, and
+                    // the daemon doubled its backoff as if the fleet had
+                    // converged. Counting a thing and then not reading it is
+                    // the same defect as never counting it.
+                    summary.blocked += ws_summary.blocked;
+
+                    // Also run cargo updates for Rust repos that are dirty (have uncommitted changes)
+                    // This catches repos that aren't in flake_deps but have Cargo.lock changes
+                    let dirty_repos = flake::find_dirty_repos(ws)?;
+                    let dirty_cargo_repos: Vec<String> = dirty_repos
+                        .into_iter()
+                        .filter(|r| {
+                            if let Ok(base_dir) = ws.resolved_base_dir() {
+                                base_dir.join(r).join("Cargo.lock").exists()
+                            } else {
+                                false
+                            }
                         })
                         .collect();
-                    let cargo_summary = flake::execute_cargo_update(ws, &cargo_steps, opts.clone())?;
-                    summary.updated += cargo_summary.updated;
-                    summary.no_change += cargo_summary.no_change;
-                    summary.skipped += cargo_summary.skipped;
-                    if !quiet && cargo_summary.updated > 0 {
-                        println!(
-                            "{}: {} cargo updates committed and pushed",
-                            ws.name, cargo_summary.updated
-                        );
+                    if !dirty_cargo_repos.is_empty() && !opts.dry_run {
+                        if !quiet {
+                            println!(
+                                "{}: running cargo updates for {} dirty Rust repos",
+                                ws.name,
+                                dirty_cargo_repos.len()
+                            );
+                        }
+                        // Pull first for each dirty cargo repo
+                        let base_dir = ws.resolved_base_dir()?;
+                        for repo in &dirty_cargo_repos {
+                            let repo_path = base_dir.join(repo);
+                            if repo_path.exists() {
+                                let _ = flake::git_pull_ff(&repo_path, repo, true);
+                            }
+                        }
+                        let cargo_steps: Vec<flake::UpdateStep> = dirty_cargo_repos
+                            .iter()
+                            .map(|r| flake::UpdateStep {
+                                repo: r.clone(),
+                                inputs: vec!["cargo".to_string()],
+                            })
+                            .collect();
+                        let cargo_summary = flake::execute_cargo_update(ws, &cargo_steps, opts.clone())?;
+                        summary.updated += cargo_summary.updated;
+                        summary.no_change += cargo_summary.no_change;
+                        summary.skipped += cargo_summary.skipped;
+                        if !quiet && cargo_summary.updated > 0 {
+                            println!(
+                                "{}: {} cargo updates committed and pushed",
+                                ws.name, cargo_summary.updated
+                            );
+                        }
+                    }
+
+                    audit_log.log(
+                        "flake_update_workspace_complete",
+                        serde_json::json!({
+                            "workspace": ws.name,
+                            "updated": ws_summary.updated,
+                            "no_change": ws_summary.no_change,
+                            "skipped": ws_summary.skipped,
+                        }),
+                    );
+                    if !quiet {
+                        display::print_flake_chain_complete(ws_summary.updated, ws_summary.blocked);
                     }
                 }
-
-                audit_log.log(
-                    "flake_update_workspace_complete",
-                    serde_json::json!({
-                        "workspace": ws.name,
-                        "updated": ws_summary.updated,
-                        "no_change": ws_summary.no_change,
-                        "skipped": ws_summary.skipped,
-                    }),
-                );
-                if !quiet {
-                    display::print_flake_chain_complete(ws_summary.updated, ws_summary.blocked);
-                }
+                Ok(())
             }
+            .await;
+            if !dry_run {
+                flake_flow::beat_runs(
+                    &flake_flow::beat_path(&cfg.flake_flow),
+                    &reports,
+                    changed.as_deref(),
+                    run.as_ref().err(),
+                );
+            }
+            run?;
 
             if !quiet {
                 println!(
@@ -2876,23 +2889,38 @@ async fn run_flake_update_cycle(
     let upstream = head_cache::CachedGitHubHead::new(&github_client);
 
     let mut summary = flake::ExecSummary::default();
-    for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter)? {
-        let ws_summary = conditions::remedy_stale_flake_lock(
-            ws,
-            &upstream,
-            opts.clone(),
-            &cfg.flake_update_daemon.exclude,
-            &cfg.flake_flow,
-        )
-        .await?
-        .summary();
-        summary.updated += ws_summary.updated;
-        summary.no_change += ws_summary.no_change;
-        summary.skipped += ws_summary.skipped;
-        // See the CLI site: dropping `blocked` here made the DAEMON treat a
-        // fully-blocked fleet as converged and double its sleep interval.
-        summary.blocked += ws_summary.blocked;
+    let mut runs: Vec<(String, flake_flow::FlowReport)> = Vec::new();
+    let cycle: Result<()> = async {
+        for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter)? {
+            let ws_summary = conditions::remedy_stale_flake_lock(
+                ws,
+                &upstream,
+                opts.clone(),
+                &cfg.flake_update_daemon.exclude,
+                &cfg.flake_flow,
+            )
+            .await?;
+            if let Some(report) = &ws_summary {
+                runs.push((ws.name.clone(), report.clone()));
+            }
+            let ws_summary = ws_summary.unwrap_or_default().summary();
+            summary.updated += ws_summary.updated;
+            summary.no_change += ws_summary.no_change;
+            summary.skipped += ws_summary.skipped;
+            // See the CLI site: dropping `blocked` here made the DAEMON treat a
+            // fully-blocked fleet as converged and double its sleep interval.
+            summary.blocked += ws_summary.blocked;
+        }
+        Ok(())
     }
+    .await;
+    flake_flow::beat_runs(
+        &flake_flow::beat_path(&cfg.flake_flow),
+        &runs,
+        None,
+        cycle.as_ref().err(),
+    );
+    cycle?;
     Ok(summary)
 }
 

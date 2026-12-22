@@ -839,7 +839,17 @@ async fn run_workspace_cycle(
                     flow,
                 )
                 .await
-                .map(|r| r.summary())
+                .map(|r| {
+                    if let Some(report) = &r {
+                        crate::flake_flow::beat_runs(
+                            &crate::flake_flow::beat_path(flow),
+                            &[(ws.name.clone(), report.clone())],
+                            None,
+                            None,
+                        );
+                    }
+                    r.unwrap_or_default().summary()
+                })
                 {
                     Ok(s) if !quiet || s.updated > 0 || s.blocked > 0 => println!(
                         "{}: stale-flake-lock: {} updated, {} blocked",

@@ -819,6 +819,14 @@
     "FlakeFlowConfig": {
       "description": "How a flake-update plan runs. The plan is a DAG; a step starts once every upstream step in the run settled.",
       "properties": {
+        "beat_path": {
+          "default": null,
+          "description": "Where every run writes its heartbeat (`ok` or `blocked` with each blocked step, its cause and fix). None: `~/.cache/tend/daemon/flake-update-beat.json`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "build": {
           "$ref": "#/$defs/KindBudget",
           "default": {
@@ -2529,6 +2537,7 @@
     "flake_flow": {
       "$ref": "#/$defs/FlakeFlowConfig",
       "default": {
+        "beat_path": null,
         "build": {
           "deadline": null,
           "max_concurrency": 2

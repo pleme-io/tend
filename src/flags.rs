@@ -222,6 +222,9 @@ pub(crate) struct FlakeFlowFlags {
     /// Scale concurrency by host pressure (`flake_flow.pressure_scaling`; default true).
     #[arg(long, num_args = 0..=1, default_missing_value = "true", action = ArgAction::Set)]
     pub pressure_scaling: Option<bool>,
+    /// Where the run's heartbeat is written (`flake_flow.beat_path`; default ~/.cache/tend/daemon/flake-update-beat.json).
+    #[arg(long, value_name = "PATH")]
+    pub beat_path: Option<PathBuf>,
 }
 
 impl Serialize for FlakeFlowFlags {
@@ -237,6 +240,7 @@ impl Serialize for FlakeFlowFlags {
                     "deadline": self.build_deadline,
                 },
                 "pressure_scaling": self.pressure_scaling,
+                "beat_path": self.beat_path,
             }
         })
         .serialize(s)

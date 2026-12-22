@@ -598,6 +598,103 @@ pub(crate) fn refuse_all(plan: &FlowPlan, why: &str) -> FlowReport {
     }
 }
 
+pub(crate) fn default_beat_path() -> std::path::PathBuf {
+    crate::cache::tend_cache_root()
+        .join("daemon")
+        .join("flake-update-beat.json")
+}
+
+pub(crate) fn beat_path(flow: &FlakeFlowConfig) -> std::path::PathBuf {
+    flow.beat_path.clone().unwrap_or_else(default_beat_path)
+}
+
+pub(crate) fn rerun_command(workspace: &str, changed: Option<&str>) -> String {
+    match changed {
+        Some(repo) => ["tend flake-update --changed ", repo, " --workspace ", workspace].concat(),
+        None => ["tend flake-update --all --workspace ", workspace].concat(),
+    }
+}
+
+pub(crate) struct Run<'a> {
+    pub rerun: String,
+    pub report: &'a FlowReport,
+}
+
+fn clip(s: &str, n: usize) -> String {
+    if s.chars().count() <= n {
+        return s.to_owned();
+    }
+    let mut out: String = s.chars().take(n.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+pub(crate) fn verdict(runs: &[Run<'_>]) -> (&'static str, String) {
+    let mut named = Vec::new();
+    let (mut steps, mut blocked, mut held) = (0usize, 0usize, 0usize);
+    for run in runs {
+        steps += run.report.steps.len();
+        for r in run.report.blocked() {
+            blocked += 1;
+            let Settled::Blocked { cause, fix } = &r.settled else {
+                continue;
+            };
+            let cause = clip(cause, 72);
+            match fix {
+                Fix::Upstream => held += 1,
+                Fix::Relock => named.push([&r.repo, ": ", &cause, " → tend relock ", &r.repo].concat()),
+                Fix::Rerun => named.push([&r.repo, ": ", &cause, " → ", &run.rerun].concat()),
+            }
+        }
+    }
+    if blocked == 0 {
+        return ("ok", [&steps.to_string(), " step(s) done or skipped"].concat());
+    }
+    let mut why = [&blocked.to_string(), " blocked: "].concat();
+    why.push_str(&named.join("; "));
+    if held > 0 {
+        why.push_str("; ");
+        why.push_str(&held.to_string());
+        why.push_str(" held behind it");
+    }
+    ("blocked", why)
+}
+
+pub(crate) fn beat_runs(
+    path: &std::path::Path,
+    runs: &[(String, FlowReport)],
+    changed: Option<&str>,
+    failed: Option<&anyhow::Error>,
+) {
+    if let Some(e) = failed {
+        let why = [
+            "run failed before every step settled: ",
+            &clip(&first_line(&format!("{e:#}")), 120),
+            " → rerun tend flake-update",
+        ]
+        .concat();
+        if let Err(e) = crate::heartbeat::beat(path, "blocked", &why, std::time::SystemTime::now()) {
+            eprintln!("flake-update: beat unwritten at {}: {e:#}", path.display());
+        }
+        return;
+    }
+    let owned: Vec<Run<'_>> = runs
+        .iter()
+        .map(|(ws, report)| Run {
+            rerun: rerun_command(ws, changed),
+            report,
+        })
+        .collect();
+    write_beat(path, &owned);
+}
+
+pub(crate) fn write_beat(path: &std::path::Path, runs: &[Run<'_>]) {
+    let (state, why) = verdict(runs);
+    if let Err(e) = crate::heartbeat::beat(path, state, &why, std::time::SystemTime::now()) {
+        eprintln!("flake-update: beat unwritten at {}: {e:#}", path.display());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -862,5 +959,87 @@ mod tests {
         cfg.build.max_concurrency = 0;
         let err = Limits::declared(&cfg).unwrap_err().to_string();
         assert!(err.contains("flake_flow.build.max_concurrency"), "{err}");
+    }
+
+    fn beat_of(path: &std::path::Path) -> crate::heartbeat::Heartbeat {
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_run_with_a_blocked_step_beats_blocked_and_names_it_with_its_fix() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("daemon").join("flake-update-beat.json");
+        let fake = Fake::failing(&["mathscape-history"]);
+        let report = run(&plan(), &fake, wide(), Some(FlakeGate::Eval), &Quiet);
+        write_beat(
+            &path,
+            &[Run {
+                rerun: rerun_command("pleme-io", Some("pangea-operator")),
+                report: &report,
+            }],
+        );
+        let beat = beat_of(&path);
+        assert_eq!(beat.state, "blocked");
+        assert_eq!(beat.pid, std::process::id());
+        assert!(beat.why.starts_with("1 blocked: mathscape-history: "), "{}", beat.why);
+        assert!(beat.why.contains("1800s deadline"), "{}", beat.why);
+        assert!(
+            beat.why
+                .ends_with("→ tend flake-update --changed pangea-operator --workspace pleme-io"),
+            "{}",
+            beat.why
+        );
+        assert!(!beat.why.contains('\n'));
+    }
+
+    #[test]
+    fn a_held_descendant_is_counted_and_a_local_commit_names_relock() {
+        let fake = Fake::failing(&["helmworks"]);
+        let report = run(&plan(), &fake, wide(), Some(FlakeGate::Eval), &Quiet);
+        let (state, why) = verdict(&[Run {
+            rerun: rerun_command("pleme-io", None),
+            report: &report,
+        }]);
+        assert_eq!(state, "blocked");
+        assert!(why.starts_with("8 blocked: helmworks: "), "{why}");
+        assert!(why.contains("→ tend flake-update --all --workspace pleme-io"), "{why}");
+        assert!(why.ends_with("; 7 held behind it"), "{why}");
+        assert!(why.chars().count() < 300, "{} chars: {why}", why.chars().count());
+        let mut relock = report.clone();
+        relock.steps[0].settled = Settled::Blocked {
+            cause: "push failed (commit is local, next run retries): rejected".into(),
+            fix: Fix::Relock,
+        };
+        let (_, why) = verdict(&[Run {
+            rerun: rerun_command("pleme-io", None),
+            report: &relock,
+        }]);
+        assert!(why.contains("→ tend relock bidama-shiryou"), "{why}");
+    }
+
+    #[test]
+    fn a_clean_run_beats_ok() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("beat.json");
+        let fake = Fake::default();
+        let report = run(&plan(), &fake, wide(), Some(FlakeGate::Eval), &Quiet);
+        write_beat(
+            &path,
+            &[Run {
+                rerun: rerun_command("pleme-io", Some("pangea-operator")),
+                report: &report,
+            }],
+        );
+        let beat = beat_of(&path);
+        assert_eq!(beat.state, "ok");
+        assert_eq!(beat.why, "10 step(s) done or skipped");
+    }
+
+    #[test]
+    fn the_beat_path_is_a_typed_override_with_the_cache_default() {
+        let mut cfg = FlakeFlowConfig::default();
+        assert!(beat_path(&cfg).ends_with("daemon/flake-update-beat.json"));
+        cfg.beat_path = Some("/elsewhere/beat.json".into());
+        assert_eq!(beat_path(&cfg), std::path::PathBuf::from("/elsewhere/beat.json"));
     }
 }
