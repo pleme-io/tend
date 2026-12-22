@@ -639,7 +639,7 @@ pub(crate) fn verdict(runs: &[Run<'_>]) -> (&'static str, String) {
             let Settled::Blocked { cause, fix } = &r.settled else {
                 continue;
             };
-            let cause = clip(cause, 72);
+            let cause = clip(cause, 120);
             match fix {
                 Fix::Upstream => held += 1,
                 Fix::Relock => named.push([&r.repo, ": ", &cause, " → tend relock ", &r.repo].concat()),
