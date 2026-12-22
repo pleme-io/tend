@@ -315,24 +315,57 @@ pub(crate) fn print_daemon_sleeping(interval: u64) {
     println!("[{}] {} sleeping {}s", now, "daemon:".bold(), interval);
 }
 
-/// Print the header for a flake update chain.
-pub(crate) fn print_flake_chain_header(
+pub(crate) fn print_flake_plan(
     workspace_name: &str,
     changed: &str,
-    steps: &[crate::flake::UpdateStep],
+    plan: &crate::flake_flow::FlowPlan,
 ) {
     println!("{}", format!("workspace: {workspace_name}").bold());
     println!("  changed: {}", changed.cyan());
-    println!("  chain ({} steps):", steps.len().to_string().green());
-    for (i, step) in steps.iter().enumerate() {
-        println!(
-            "    {}. {} → nix flake update {}",
-            i + 1,
-            step.repo.bold(),
-            step.inputs.join(" ")
-        );
+    let levels = plan.levels();
+    println!(
+        "  plan ({} steps, {} levels):",
+        plan.steps.len().to_string().green(),
+        levels.len()
+    );
+    for (n, level) in levels.iter().enumerate() {
+        println!("    level {n}:");
+        for step in level {
+            let after: Vec<&str> = step.parents.iter().map(|p| p.repo.as_str()).collect();
+            if after.is_empty() {
+                println!(
+                    "      {} → nix flake update {}",
+                    step.repo.bold(),
+                    step.inputs.join(" ")
+                );
+            } else {
+                println!(
+                    "      {} → nix flake update {}  (after {})",
+                    step.repo.bold(),
+                    step.inputs.join(" "),
+                    after.join(", ")
+                );
+            }
+        }
     }
     println!();
+}
+
+pub(crate) fn print_flake_step_partial(repo: &str, inputs: &[String], parent: &str) {
+    println!(
+        "  [{}] {} runs without {} ({} blocked)",
+        "~~".yellow(),
+        repo,
+        inputs.join(" "),
+        parent
+    );
+}
+
+pub(crate) fn print_flow_report(workspace_name: &str, report: &crate::flake_flow::FlowReport) {
+    println!("\n  {} per step:", workspace_name.bold());
+    for line in report.lines() {
+        println!("    {line}");
+    }
 }
 
 /// Print a flake update step starting.

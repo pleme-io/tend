@@ -204,6 +204,45 @@ pub(crate) struct FlakeUpdateDaemonFlags {
     pub flake_update_daemon: FlakeUpdateDaemonSection,
 }
 
+/// Flags of `tend flake-update`: partials over `flake_flow.*`.
+#[derive(Debug, Clone, Default, Args)]
+pub(crate) struct FlakeFlowFlags {
+    /// Most steps fetching at once (`flake_flow.fetch.max_concurrency`; default 4).
+    #[arg(long, value_name = "N")]
+    pub fetch_concurrency: Option<u32>,
+    /// Most steps gating at once (`flake_flow.build.max_concurrency`; default 2).
+    #[arg(long, value_name = "N")]
+    pub build_concurrency: Option<u32>,
+    /// Deadline of one `nix flake update`, seconds (`flake_flow.fetch.deadline`; default 1800).
+    #[arg(long, value_name = "SECS")]
+    pub fetch_deadline: Option<u64>,
+    /// Deadline of one gate run, seconds (`flake_flow.build.deadline`; default the gate timeout).
+    #[arg(long, value_name = "SECS")]
+    pub build_deadline: Option<u64>,
+    /// Scale concurrency by host pressure (`flake_flow.pressure_scaling`; default true).
+    #[arg(long, num_args = 0..=1, default_missing_value = "true", action = ArgAction::Set)]
+    pub pressure_scaling: Option<bool>,
+}
+
+impl Serialize for FlakeFlowFlags {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        json!({
+            "flake_flow": {
+                "fetch": {
+                    "max_concurrency": self.fetch_concurrency,
+                    "deadline": self.fetch_deadline,
+                },
+                "build": {
+                    "max_concurrency": self.build_concurrency,
+                    "deadline": self.build_deadline,
+                },
+                "pressure_scaling": self.pressure_scaling,
+            }
+        })
+        .serialize(s)
+    }
+}
+
 // ── prebuild ────────────────────────────────────────────────────────────
 
 /// `prebuild.caches`, given as the JSON list the Nix module renders:

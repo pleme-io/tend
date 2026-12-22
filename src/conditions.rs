@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Workspace;
 use crate::drift::{DriftEvent, DriftSink};
-use crate::flake::{self, ExecOptions, ExecSummary};
+use crate::flake::{self, ExecOptions};
 use crate::flake_graph::FlakeGraph;
 use crate::head_cache::UpstreamHead;
 
@@ -91,10 +91,11 @@ pub(crate) async fn remedy_stale_flake_lock(
     upstream: &dyn UpstreamHead,
     opts: ExecOptions,
     exclude: &[String],
-) -> anyhow::Result<ExecSummary> {
+    flow: &crate::config::FlakeFlowConfig,
+) -> anyhow::Result<crate::flake_flow::FlowReport> {
     let (graph, _skips) = FlakeGraph::for_workspace(ws)?;
     if graph.deps().is_empty() {
-        return Ok(ExecSummary::default());
+        return Ok(crate::flake_flow::FlowReport::default());
     }
     let chain = flake::drop_excluded(
         graph.to_input_names(flake::compute_update_chain_all(graph.deps())?),
@@ -102,10 +103,16 @@ pub(crate) async fn remedy_stale_flake_lock(
     );
     let (chain, _dropped) = flake::filter_to_divergent(ws, chain, Some(upstream)).await?;
     if chain.is_empty() {
-        return Ok(ExecSummary::default());
+        return Ok(crate::flake_flow::FlowReport::default());
     }
+    let plan = graph.plan(chain);
+    let limits = crate::flake_flow::limits_for(flow, &ws.resolved_base_dir()?, opts.quiet)?;
     let owned = ws.clone();
-    tokio::task::spawn_blocking(move || flake::execute_update_chain(&owned, &chain, opts)).await?
+    let flow = flow.clone();
+    tokio::task::spawn_blocking(move || {
+        flake::execute_update_flow(&owned, &plan, opts, &flow, limits)
+    })
+    .await?
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

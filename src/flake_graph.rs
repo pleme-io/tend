@@ -233,6 +233,18 @@ impl FlakeGraph {
         &self.deps
     }
 
+    pub(crate) fn input_names_for(&self, repo: &str, dep: &str) -> Vec<String> {
+        self.input_names
+            .get(repo)
+            .and_then(|names| names.get(dep))
+            .cloned()
+            .unwrap_or_else(|| vec![dep.to_owned()])
+    }
+
+    pub(crate) fn plan(&self, chain: Vec<UpdateStep>) -> crate::flake_flow::FlowPlan {
+        crate::flake_flow::FlowPlan::build(chain, &self.deps, |r, d| self.input_names_for(r, d))
+    }
+
     pub(crate) fn to_input_names(&self, steps: Vec<UpdateStep>) -> Vec<UpdateStep> {
         steps
             .into_iter()
@@ -415,6 +427,19 @@ mod tests {
             crate::relock::named_inputs(&message),
             Some(nix.inputs.clone())
         );
+    }
+
+    #[test]
+    fn the_plan_attributes_each_renamed_input_to_the_step_that_moves_it() {
+        let dir = nix_fixture();
+        let (g, _) = FlakeGraph::derive_with(dir.path(), "pleme-io", &HashMap::new());
+        let plan = g.plan(g.to_input_names(compute_update_chain("pangea-operator", g.deps()).unwrap()));
+        let repos: Vec<(usize, &str)> = plan.steps.iter().map(|s| (s.level, s.repo.as_str())).collect();
+        assert_eq!(repos, vec![(0, "helmworks"), (1, "nix")]);
+        let nix = &plan.steps[1];
+        assert_eq!(nix.parents.len(), 1);
+        assert_eq!(nix.parents[0].repo, "helmworks");
+        assert_eq!(nix.parents[0].inputs, vec!["helmworks-src"]);
     }
 
     #[test]

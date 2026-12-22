@@ -47,6 +47,7 @@ mod drift;
 mod drift_sentinel;
 mod failure;
 mod flake;
+mod flake_flow;
 mod flake_graph;
 mod flake_held;
 mod gate_report;
@@ -526,6 +527,11 @@ enum Commands {
         /// dep are dropped from the chain without running nix flake update.
         #[arg(long)]
         no_preflight: bool,
+
+        /// `--fetch-concurrency`, `--build-concurrency`, `--fetch-deadline`,
+        /// `--build-deadline`, `--pressure-scaling`: partials over `flake_flow.*`.
+        #[command(flatten)]
+        flags: flags::FlakeFlowFlags,
     },
 
     /// Preview the org-level release-swarm without touching GitHub.
@@ -2156,12 +2162,13 @@ async fn main() -> Result<()> {
             no_pull,
             no_clone,
             no_preflight,
+            flags,
         } => {
             if !all && changed.is_none() {
                 anyhow::bail!("flake-update requires either --changed <repo> or --all");
             }
 
-            let cfg = loader(none()).load()?;
+            let cfg = loader(flags::Overlay::overlay(&flags)).load()?;
             let opts = flake::ExecOptions {
                 // Verification ON by default — an unverified lock is how a
                 // withdrawn upstream reached main and stopped the fleet.
@@ -2185,6 +2192,7 @@ async fn main() -> Result<()> {
 
             let audit_log = audit::AuditLog::default_path();
             let mut summary = flake::ExecSummary::default();
+            let mut reports: Vec<(String, flake_flow::FlowReport)> = Vec::new();
 
             for ws in filter_workspaces_checked(&cfg.workspaces, ws_filter.as_deref())? {
                 let (graph, derive_skips) = flake_graph::FlakeGraph::for_workspace(ws)?;
@@ -2259,10 +2267,25 @@ async fn main() -> Result<()> {
                     continue;
                 }
 
+                let plan = graph.plan(chain);
                 if !quiet {
-                    display::print_flake_chain_header(&ws.name, &label, &chain);
+                    display::print_flake_plan(&ws.name, &label, &plan);
                 }
-                let ws_summary = flake::execute_update_chain(ws, &chain, opts.clone())?;
+                let limits =
+                    flake_flow::limits_for(&cfg.flake_flow, &ws.resolved_base_dir()?, quiet)?;
+                if !quiet {
+                    println!(
+                        "  concurrency: fetch {}, build {}\n",
+                        limits.fetch, limits.build
+                    );
+                }
+                let report =
+                    flake::execute_update_flow(ws, &plan, opts.clone(), &cfg.flake_flow, limits)?;
+                let ws_summary = report.summary();
+                if !quiet {
+                    display::print_flow_report(&ws.name, &report);
+                }
+                reports.push((ws.name.clone(), report));
                 summary.updated += ws_summary.updated;
                 summary.no_change += ws_summary.no_change;
                 summary.skipped += ws_summary.skipped;
@@ -2336,11 +2359,13 @@ async fn main() -> Result<()> {
                 }
             }
 
-            if all && !quiet {
+            if !quiet {
                 println!(
                     "\nsummary: {} updated, {} no-change, {} skipped, {} blocked",
                     summary.updated, summary.no_change, summary.skipped, summary.blocked
                 );
+            }
+            {
                 // ── ★ A BLOCKED RUN MUST NOT EXIT 0 ──────────────────────
                 // `had_blocked`'s own doc promised "the caller reports a
                 // non-zero exit so an automated run cannot look successful
@@ -2349,7 +2374,7 @@ async fn main() -> Result<()> {
                 // all treated a fully-blocked fleet as a clean run.
                 if summary.had_blocked() {
                     anyhow::bail!(
-                        "{} repo(s) blocked — see the BLOCKED lines above; nothing behind them was skipped",
+                        "{} step(s) blocked — see the per-step summary above; every independent branch ran",
                         summary.blocked
                     );
                 }
@@ -2857,8 +2882,10 @@ async fn run_flake_update_cycle(
             &upstream,
             opts.clone(),
             &cfg.flake_update_daemon.exclude,
+            &cfg.flake_flow,
         )
-        .await?;
+        .await?
+        .summary();
         summary.updated += ws_summary.updated;
         summary.no_change += ws_summary.no_change;
         summary.skipped += ws_summary.skipped;

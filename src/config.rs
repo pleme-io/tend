@@ -70,6 +70,9 @@ pub struct Config {
     /// `tend flake-update-daemon` — the flake.lock propagation loop.
     #[serde(default)]
     pub flake_update_daemon: FlakeUpdateDaemonConfig,
+    /// How a flake-update plan runs: per-kind concurrency and deadlines, shared by `tend flake-update` and the daemons' stale-flake-lock remedy.
+    #[serde(default)]
+    pub flake_flow: FlakeFlowConfig,
     /// `tend prebuild` / `tend prebuild-daemon` — build every workspace
     /// flake and fill the binary caches.
     #[serde(default)]
@@ -272,6 +275,53 @@ impl Default for FlakeUpdateDaemonConfig {
             exclude: Vec::new(),
             gate_slice: None,
             gate_keep_going: true,
+        }
+    }
+}
+
+/// The budget of one kind of flake-update work.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct KindBudget {
+    /// Most steps doing this kind of work at once; pressure scales it down, never below 1. 0 is refused.
+    pub max_concurrency: u32,
+    /// Deadline of one subprocess of this kind, seconds. None: the caller's own (fetch 1800 for `nix flake update`; build: the gate timeout, 600 on the CLI).
+    pub deadline: Option<u64>,
+}
+
+impl Default for KindBudget {
+    fn default() -> Self {
+        Self {
+            max_concurrency: 1,
+            deadline: None,
+        }
+    }
+}
+
+/// How a flake-update plan runs. The plan is a DAG; a step starts once every upstream step in the run settled.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct FlakeFlowConfig {
+    /// Fetch-bound work: clone, pull, `nix flake update`, `git push`.
+    pub fetch: KindBudget,
+    /// Build-bound work: the `nix flake check` gate.
+    pub build: KindBudget,
+    /// Scale each kind's concurrency down by host pressure (disk, fd, load). Off: the declared maxima stand.
+    pub pressure_scaling: bool,
+}
+
+impl Default for FlakeFlowConfig {
+    fn default() -> Self {
+        Self {
+            fetch: KindBudget {
+                max_concurrency: 4,
+                deadline: None,
+            },
+            build: KindBudget {
+                max_concurrency: 2,
+                deadline: None,
+            },
+            pressure_scaling: true,
         }
     }
 }
@@ -1041,6 +1091,7 @@ impl shikumi::TieredConfig for Config {
                 lock_writes: false,
             },
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),
+            flake_flow: FlakeFlowConfig::default(),
             prebuild: <PrebuildConfig as shikumi::TieredConfig>::bare(),
             host_health: HostHealthConfig::default(),
             cargo_target: crate::cargo_target::CargoTargetConfig::default(),
@@ -1080,6 +1131,7 @@ impl shikumi::TieredConfig for Config {
             reconcile: ReconcileConfig::default(),
             daemon: DaemonConfig::default(),
             flake_update_daemon: FlakeUpdateDaemonConfig::default(),
+            flake_flow: FlakeFlowConfig::default(),
             prebuild: PrebuildConfig::default(),
             host_health: HostHealthConfig::default(),
             cargo_target: crate::cargo_target::CargoTargetConfig::default(),

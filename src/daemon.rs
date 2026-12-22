@@ -571,10 +571,13 @@ pub(crate) async fn run_with_kanshou(
             let quiet = d.quiet;
             let max_inflight = effective_inflight;
             let chain = cfg.flake_update_daemon.clone();
+            let flow = cfg.flake_flow.clone();
             let ws = crate::seat::seat_view(&ws, &d, &chain);
             tasks.spawn(async move {
                 let name = ws.name.clone();
-                match run_workspace_cycle(&ws, pull, fetch, quiet, max_inflight, &chain).await {
+                match run_workspace_cycle(&ws, pull, fetch, quiet, max_inflight, &chain, &flow)
+                    .await
+                {
                     Ok(()) => {}
                     Err(e) => {
                         display::print_daemon_error(&name, &e);
@@ -719,6 +722,7 @@ async fn run_workspace_cycle(
     quiet: bool,
     max_inflight: u32,
     chain: &crate::config::FlakeUpdateDaemonConfig,
+    flow: &crate::config::FlakeFlowConfig,
 ) -> Result<()> {
     let repos = sync::resolve_repos(ws, false).await?;
 
@@ -832,8 +836,10 @@ async fn run_workspace_cycle(
                     &upstream,
                     opts,
                     &chain.exclude,
+                    flow,
                 )
                 .await
+                .map(|r| r.summary())
                 {
                     Ok(s) if !quiet || s.updated > 0 || s.blocked > 0 => println!(
                         "{}: stale-flake-lock: {} updated, {} blocked",

@@ -5,6 +5,10 @@ use std::process::Command;
 
 use crate::config::{FlakeGate, PushPolicy, PushReject, Workspace};
 use crate::display;
+use crate::flake_flow::{
+    Fetched, FlowPlan, FlowReport, Limits, Observer, Printer, Published, Quiet, StepError,
+    StepRunner,
+};
 use crate::flake_lock::FlakeLock;
 use crate::head_cache::{self, UpstreamHead};
 use crate::operator::failure_set::has_only_eval_artifacts;
@@ -345,41 +349,6 @@ pub(crate) fn drop_excluded(chain: Vec<UpdateStep>, exclude: &[String]) -> Vec<U
         .collect()
 }
 
-/// Record a step as blocked and move on.
-///
-/// A macro-free helper so every failure arm in the loop is IDENTICAL. The
-/// arms were converted one at a time and four were missed — dirty-tree and
-/// flake-check blocked, while clone / pull / update / add / commit / push
-/// still `?`-aborted the whole chain, which is exactly what
-/// `StepOutcome::Blocked`'s doc comment said could no longer happen.
-/// One function means the next arm added cannot be half-converted.
-fn block_step(
-    repo: &str,
-    reason: &str,
-    quiet: bool,
-    blocked: &mut std::collections::HashSet<String>,
-    summary: &mut ExecSummary,
-) {
-    blocked.insert(repo.to_owned());
-    summary.record(StepOutcome::Blocked);
-    if !quiet {
-        display::print_flake_step_blocked(repo, reason);
-    }
-}
-
-/// Whether `step` must be blocked because one of its flake inputs names a
-/// repo that was already blocked this run.
-///
-/// Pure and separate so the propagation RULE can be proven without git, nix,
-/// or a filesystem — the rule is the whole reason skipping is safe, and a
-/// rule that is only exercised by an end-to-end run is a rule nobody checks.
-pub(crate) fn blocked_by_dependency<'a>(
-    inputs: &'a [String],
-    blocked: &std::collections::HashSet<String>,
-) -> Option<&'a String> {
-    inputs.iter().find(|i| blocked.contains(*i))
-}
-
 /// Aggregate result of executing a chain.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct ExecSummary {
@@ -628,318 +597,205 @@ pub(crate) fn compute_update_chain_all(
     Ok(steps)
 }
 
-/// Execute the update chain: for each step, run nix flake update, commit, push.
-///
-/// Returns an `ExecSummary` describing how many steps updated, no-op'd, or
-/// were skipped — callers (notably the daemon loop) use `summary.work()` to
-/// drive backoff and convergence detection.
-pub(crate) fn execute_update_chain(
-    workspace: &Workspace,
-    chain: &[UpdateStep],
+pub(crate) struct SystemRunner<'a> {
+    workspace: &'a Workspace,
+    base_dir: std::path::PathBuf,
     opts: ExecOptions,
-) -> Result<ExecSummary> {
-    let base_dir = workspace.resolved_base_dir()?;
-    let total = chain.len();
-    let mut summary = ExecSummary::default();
-    // Repos that could not be updated this run. Consulted by later steps so
-    // a blockage propagates along real dependency edges and nowhere else.
-    let mut blocked_repos: std::collections::HashSet<String> = std::collections::HashSet::new();
+    fetch_deadline: u64,
+    held_path: std::path::PathBuf,
+    held: std::sync::Mutex<()>,
+}
 
-    if let Some(why) = chain_refusal(workspace) {
-        for step in chain {
-            block_step(
-                &step.repo,
-                why,
-                opts.quiet,
-                &mut blocked_repos,
-                &mut summary,
-            );
-        }
-        return Ok(summary);
+impl SystemRunner<'_> {
+    fn held_record(&self, bump: crate::flake_held::HeldBump) {
+        let _g = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::flake_held::record(&self.held_path, bump);
     }
-    let held_path = crate::flake_held::default_path();
 
-    for (i, step) in chain.iter().enumerate() {
-        let step_num = i + 1;
-        let repo_path = base_dir.join(&step.repo);
+    fn held_clear(&self, repo: &str) {
+        let _g = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        crate::flake_held::clear(&self.held_path, &self.workspace.name, repo);
+    }
+}
 
-        if !opts.quiet {
-            display::print_flake_step_start(step_num, total, &step.repo, &step.inputs);
-        }
-
-        // A repo whose dependency was blocked cannot be updated to a rev
-        // that does not exist yet. This is the ONLY propagation the graph
-        // requires — every other step is independent by construction.
-        if let Some(dep) = blocked_by_dependency(&step.inputs, &blocked_repos) {
-            if !opts.quiet {
-                display::print_flake_step_blocked(
-                    &step.repo,
-                    &["depends on ", dep, ", which was blocked"].concat(),
-                );
-            }
-            blocked_repos.insert(step.repo.clone());
-            summary.record(StepOutcome::Blocked);
-            continue;
-        }
-
+impl StepRunner for SystemRunner<'_> {
+    fn fetch(&self, repo: &str, inputs: &[String]) -> Result<Fetched, StepError> {
+        let opts = &self.opts;
+        let repo_path = self.base_dir.join(repo);
         if !repo_path.exists() {
             if !opts.auto_clone {
-                blocked_repos.insert(step.repo.clone());
-                summary.record(StepOutcome::Blocked);
-                if !opts.quiet {
-                    display::print_flake_step_blocked(
-                        &step.repo,
-                        "repo directory does not exist and auto-clone is off",
-                    );
-                }
-                continue;
+                return Err(StepError::rerun(&anyhow::anyhow!(
+                    "repo directory does not exist and auto-clone is off"
+                )));
             }
             if opts.dry_run {
                 if !opts.quiet {
-                    println!("    would clone {} into {}", step.repo, base_dir.display());
+                    println!("    would clone {} into {}", repo, self.base_dir.display());
                 }
-            } else if let Err(e) = clone_repo(workspace, &step.repo, &base_dir, opts.quiet) {
-                block_step(
-                    &step.repo,
-                    &["clone failed: ", &e.to_string()].concat(),
-                    opts.quiet,
-                    &mut blocked_repos,
-                    &mut summary,
-                );
-                continue;
+            } else {
+                clone_repo(self.workspace, repo, &self.base_dir, opts.quiet)
+                    .map_err(|e| StepError::rerun(&e.context("clone failed")))?;
             }
         }
-
         if opts.dry_run {
-            if !opts.quiet {
-                display::print_flake_step_dry_run();
-            }
-            summary.record(StepOutcome::Skipped);
-            continue;
+            return Ok(Fetched::DryRun);
         }
-
-        // ── ★ A DIRTY REPO BLOCKS ITSELF, NEVER THE FLEET ────────────────
-        // This was `ensure_clean(...)?`, so the first repo the operator had
-        // open aborted every remaining step. The operator nearly always has
-        // something dirty somewhere, which is why the chain nearly always
-        // died early — 89.7% of runs — and why the automated updater was
-        // switched off rather than fixed.
-        //
-        // Skipping is safe because the chain is dependency-ordered: the
-        // only steps a blocked repo can invalidate are its dependents, and
-        // those are blocked explicitly above.
-        if let Err(e) = ensure_clean(&repo_path) {
-            blocked_repos.insert(step.repo.clone());
-            summary.record(StepOutcome::Blocked);
-            if !opts.quiet {
-                display::print_flake_step_blocked(&step.repo, &e.to_string());
-            }
-            continue;
-        }
-
+        ensure_clean(&repo_path).map_err(|e| StepError::rerun(&e))?;
         if opts.pull_before_update {
-            if let Err(e) = git_pull_ff(&repo_path, &step.repo, opts.quiet) {
-                // A diverged repo is the operator's to resolve; it must not
-                // take the rest of the fleet down with it.
-                block_step(
-                    &step.repo,
-                    &["ff-only pull failed: ", &e.to_string()].concat(),
-                    opts.quiet,
-                    &mut blocked_repos,
-                    &mut summary,
-                );
-                continue;
-            }
+            git_pull_ff(&repo_path, repo, opts.quiet)
+                .map_err(|e| StepError::rerun(&e.context("ff-only pull failed")))?;
         }
-
-        // nix flake update <inputs...>
-        let mut args = vec!["flake", "update"];
-        for input in &step.inputs {
-            args.push(input);
-        }
-
-        // THE network call of this whole chain, and the last one that was
-        // unbounded. `nix flake update` reaches every input's upstream; one
-        // unreachable host used to hang the daemon indefinitely with no
-        // deadline and no log line saying which repo it was stuck on.
         let mut c = Command::new("nix");
-        c.args(&args).current_dir(&repo_path);
-        // A dependency-union repo like blackmatter (every sub-flake's
-        // transitive inputs, ~24k lock nodes) needs more than one cycle to
-        // refetch its changed inputs — but still a finite rope. The daemon
-        // gives its own nested `tend flake-update` the same 3x allowance.
-        let output = run_bounded_sync(c, SUBPROCESS_DEADLINE_SECS * 3, "nix flake update")
-            .with_context(|| format!("running nix flake update in {}", step.repo))?;
-
+        c.args(["flake", "update"]).args(inputs).current_dir(&repo_path);
+        let output = run_bounded_sync(c, self.fetch_deadline, "nix flake update")
+            .map_err(|e| StepError::rerun(&e))?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             let last = stderr
                 .lines()
                 .last()
                 .unwrap_or("nix flake update failed")
-                .trim();
-            block_step(
-                &step.repo,
-                &["nix flake update failed: ", last].concat(),
-                opts.quiet,
-                &mut blocked_repos,
-                &mut summary,
-            );
-            continue;
+                .trim()
+                .to_owned();
+            return Err(StepError::rerun(&anyhow::anyhow!(
+                "nix flake update failed: {last}"
+            )));
         }
+        Ok(Fetched::Ready)
+    }
 
-        // ── ★ VERIFY THE LOCK BEFORE COMMITTING IT ───────────────────────
-        // The chain went `nix flake update` -> `git add` -> commit -> push
-        // with NOTHING in between, so a lock that breaks evaluation reached
-        // main and every node's reconciler failed on it.
-        //
-        // That is not hypothetical: on 2026-08-03 an input bump carried a
-        // reference to a package nixpkgs had withdrawn, `nix` HEAD stopped
-        // evaluating entirely, and the fleet would have sat on its last
-        // good generation reporting `failing` until a human looked.
-        //
-        // `nix flake check --no-build` is the cheap half of the question —
-        // it evaluates without realising derivations, so it catches exactly
-        // the class that broke us (a missing attribute, a bad follows, a
-        // module that no longer type-checks) in seconds rather than in a
-        // full build. A lock that cannot evaluate is never a lock we push.
-        //
-        // Failing this BLOCKS the repo rather than aborting the chain (see
-        // the dirty-tree note above): one input's bad bump must not stop
-        // every other repo from updating.
-        if !opts.skip_verify {
-            let bad = gate_flake(
-                &repo_path,
-                &GateRun {
-                    gate: opts.gate,
-                    timeout_secs: opts.gate_timeout_secs,
-                    slice: opts.gate_slice.clone(),
-                    keep_going: opts.gate_keep_going,
-                },
-            );
-            if let Some(report) = bad {
-                let reason = report.reason.clone();
-                crate::flake_held::record(
-                    &held_path,
-                    crate::flake_held::HeldBump {
-                        workspace: workspace.name.clone(),
-                        repo: step.repo.clone(),
-                        inputs: step.inputs.clone(),
-                        gate: opts.gate,
-                        reason: reason.clone(),
-                        held_unix: crate::flake_held::now_unix(),
-                        failures: report.failures,
-                    },
-                );
-                // Revert the lock we just wrote: leaving a broken update in
-                // the tree would make the NEXT run see a dirty repo and
-                // block it for a reason that is ours, not the operator's.
-                let _ = Command::new("git")
-                    .args(["checkout", "--", "flake.lock"])
-                    .current_dir(&repo_path)
-                    .status();
-                blocked_repos.insert(step.repo.clone());
-                summary.record(StepOutcome::Blocked);
-                if !opts.quiet {
-                    display::print_flake_step_blocked(
-                        &step.repo,
-                        &[
-                            "the updated lock does not evaluate — reverted, not pushed: ",
-                            &reason,
-                        ]
-                        .concat(),
-                    );
-                }
-                continue;
-            }
+    fn gate(&self, repo: &str, inputs: &[String]) -> Result<(), StepError> {
+        let opts = &self.opts;
+        if opts.skip_verify {
+            return Ok(());
         }
+        let repo_path = self.base_dir.join(repo);
+        let Some(report) = gate_flake(
+            &repo_path,
+            &GateRun {
+                gate: opts.gate,
+                timeout_secs: opts.gate_timeout_secs,
+                slice: opts.gate_slice.clone(),
+                keep_going: opts.gate_keep_going,
+            },
+        ) else {
+            return Ok(());
+        };
+        self.held_record(crate::flake_held::HeldBump {
+            workspace: self.workspace.name.clone(),
+            repo: repo.to_owned(),
+            inputs: inputs.to_vec(),
+            gate: opts.gate,
+            reason: report.reason.clone(),
+            held_unix: crate::flake_held::now_unix(),
+            failures: report.failures,
+        });
+        let _ = Command::new("git")
+            .args(["checkout", "--", "flake.lock"])
+            .current_dir(&repo_path)
+            .status();
+        Err(StepError::rerun(&anyhow::anyhow!(
+            "the updated lock does not evaluate — reverted, not pushed: {}",
+            report.reason
+        )))
+    }
 
-        // git add flake.lock
+    fn publish(&self, repo: &str, _inputs: &[String], message: &str) -> Result<Published, StepError> {
+        let opts = &self.opts;
+        let repo_path = self.base_dir.join(repo);
         let output = Command::new("git")
             .args(["add", "flake.lock"])
             .current_dir(&repo_path)
             .output()
-            .with_context(|| format!("git add flake.lock in {}", step.repo))?;
-
+            .map_err(|e| StepError::rerun(&anyhow::Error::from(e).context("git add flake.lock")))?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            block_step(
-                &step.repo,
-                &["git add failed: ", stderr.trim()].concat(),
-                opts.quiet,
-                &mut blocked_repos,
-                &mut summary,
-            );
-            continue;
+            return Err(StepError::rerun(&anyhow::anyhow!(
+                "git add failed: {}",
+                stderr.trim()
+            )));
         }
-
-        // Check if flake.lock actually changed
         let diff = Command::new("git")
             .args(["diff", "--cached", "--quiet"])
             .current_dir(&repo_path)
             .status()
-            .with_context(|| format!("checking staged changes in {}", step.repo))?;
-
+            .map_err(|e| {
+                StepError::rerun(&anyhow::Error::from(e).context("checking staged changes"))
+            })?;
         if diff.success() {
-            // No changes staged — lock file unchanged
-            if !opts.quiet {
-                display::print_flake_step_no_changes(&step.repo);
-            }
-            crate::flake_held::clear(&held_path, &workspace.name, &step.repo);
-            summary.record(StepOutcome::NoChange);
-            continue;
+            self.held_clear(repo);
+            return Ok(Published::NoChange);
         }
-
-        // Commit
-        let msg = lock_commit_message(&step.inputs, (!opts.skip_verify).then_some(opts.gate));
         let output = Command::new("git")
-            .args(["commit", "-m", &msg])
+            .args(["commit", "-m", message])
             .current_dir(&repo_path)
             .output()
-            .with_context(|| format!("git commit in {}", step.repo))?;
-
+            .map_err(|e| StepError::rerun(&anyhow::Error::from(e).context("git commit")))?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            block_step(
-                &step.repo,
-                &["git commit failed: ", stderr.trim()].concat(),
-                opts.quiet,
-                &mut blocked_repos,
-                &mut summary,
-            );
-            continue;
+            return Err(StepError::rerun(&anyhow::anyhow!(
+                "git commit failed: {}",
+                stderr.trim()
+            )));
         }
-
-        // Push failure is the one arm where the repo is left COMMITTED but
-        // unpushed. That is still a block, not an abort: the lock is valid
-        // locally and the next run pushes it, while the fleet behind this
-        // step keeps updating.
-        if let Err(e) = push_with_retry(&repo_path, &step.repo, &opts) {
-            let kept = if opts.on_push_reject == PushReject::Regate {
-                "push failed (next run bumps and gates again): "
+        if let Err(e) = push_with_retry(&repo_path, repo, opts) {
+            return Err(if opts.on_push_reject == PushReject::Regate {
+                StepError::rerun(&e.context("push failed (next run bumps and gates again)"))
             } else {
-                "push failed (commit is local, next run retries): "
-            };
-            block_step(
-                &step.repo,
-                &[kept, &e.to_string()].concat(),
-                opts.quiet,
-                &mut blocked_repos,
-                &mut summary,
-            );
-            continue;
+                StepError::relock(&e.context("push failed (commit is local, next run retries)"))
+            });
         }
-        invalidate_head_cache_after_push(workspace, &step.repo, &repo_path);
-        crate::flake_held::clear(&held_path, &workspace.name, &step.repo);
-        maybe_prune_direnv(&repo_path, &step.repo, &opts);
-
-        if !opts.quiet {
-            display::print_flake_step_done(&step.repo);
-        }
-        summary.record(StepOutcome::Updated);
+        invalidate_head_cache_after_push(self.workspace, repo, &repo_path);
+        self.held_clear(repo);
+        maybe_prune_direnv(&repo_path, repo, opts);
+        Ok(Published::Pushed)
     }
+}
 
-    Ok(summary)
+pub(crate) fn fetch_deadline(flow: &crate::config::FlakeFlowConfig) -> u64 {
+    flow.fetch.deadline.unwrap_or(SUBPROCESS_DEADLINE_SECS * 3)
+}
+
+pub(crate) fn execute_update_flow(
+    workspace: &Workspace,
+    plan: &FlowPlan,
+    mut opts: ExecOptions,
+    flow: &crate::config::FlakeFlowConfig,
+    limits: Limits,
+) -> Result<FlowReport> {
+    let observer: Box<dyn Observer> = if opts.quiet {
+        Box::new(Quiet)
+    } else {
+        Box::new(Printer {
+            total: plan.steps.len(),
+        })
+    };
+    if let Some(why) = chain_refusal(workspace) {
+        let report = crate::flake_flow::refuse_all(plan, why);
+        for (i, r) in report.steps.iter().enumerate() {
+            observer.settled(i, r);
+        }
+        return Ok(report);
+    }
+    if let Some(d) = flow.build.deadline {
+        opts.gate_timeout_secs = d;
+    }
+    let gate = (!opts.skip_verify).then_some(opts.gate);
+    let runner = SystemRunner {
+        workspace,
+        base_dir: workspace.resolved_base_dir()?,
+        fetch_deadline: fetch_deadline(flow),
+        held_path: crate::flake_held::default_path(),
+        held: std::sync::Mutex::new(()),
+        opts,
+    };
+    Ok(crate::flake_flow::run(
+        plan,
+        &runner,
+        limits,
+        gate,
+        observer.as_ref(),
+    ))
 }
 
 /// Best-effort: after a successful flake.lock bump, release this repo's
@@ -1813,33 +1669,6 @@ mod tests {
     // runs failed and why the automated updater was switched off rather
     // than fixed. These prove the replacement rule.
 
-    #[test]
-    fn a_blocked_repo_blocks_its_dependents_and_nothing_else() {
-        use std::collections::HashSet;
-        let blocked: HashSet<String> = ["blackmatter-pleme".to_owned()].into_iter().collect();
-
-        // A step that consumes the blocked repo cannot proceed: it would
-        // pin a rev that was never pushed.
-        let dependent = ["blackmatter-pleme".to_owned(), "substrate".to_owned()];
-        assert_eq!(
-            super::blocked_by_dependency(&dependent, &blocked),
-            Some(&"blackmatter-pleme".to_owned())
-        );
-
-        // An INDEPENDENT step is untouched — this is the half that makes
-        // skip-and-continue correct rather than reckless.
-        let independent = ["substrate".to_owned(), "tatara-lisp".to_owned()];
-        assert_eq!(super::blocked_by_dependency(&independent, &blocked), None);
-    }
-
-    #[test]
-    fn nothing_is_blocked_when_nothing_has_failed() {
-        use std::collections::HashSet;
-        let none: HashSet<String> = HashSet::new();
-        let inputs = ["substrate".to_owned()];
-        assert_eq!(super::blocked_by_dependency(&inputs, &none), None);
-    }
-
     /// A blocked step is COUNTED, and the run reports it. A silent skip
     /// would be worse than the abort it replaces: the operator would
     /// believe the fleet had been updated.
@@ -2316,7 +2145,16 @@ mod gate_tests {
             repo: "sdk".into(),
             inputs: vec!["lib".into()],
         }];
-        let summary = execute_update_chain(&ws, &chain, ExecOptions::default()).unwrap();
+        let plan = FlowPlan::build(chain, &HashMap::new(), |_, d| vec![d.to_owned()]);
+        let summary = execute_update_flow(
+            &ws,
+            &plan,
+            ExecOptions::default(),
+            &crate::config::FlakeFlowConfig::default(),
+            Limits::SERIAL,
+        )
+        .unwrap()
+        .summary();
         assert_eq!((summary.blocked, summary.updated), (1, 0));
     }
 

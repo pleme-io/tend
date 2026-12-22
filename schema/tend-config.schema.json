@@ -816,6 +816,33 @@
       ],
       "type": "object"
     },
+    "FlakeFlowConfig": {
+      "description": "How a flake-update plan runs. The plan is a DAG; a step starts once every upstream step in the run settled.",
+      "properties": {
+        "build": {
+          "$ref": "#/$defs/KindBudget",
+          "default": {
+            "deadline": null,
+            "max_concurrency": 2
+          },
+          "description": "Build-bound work: the `nix flake check` gate."
+        },
+        "fetch": {
+          "$ref": "#/$defs/KindBudget",
+          "default": {
+            "deadline": null,
+            "max_concurrency": 4
+          },
+          "description": "Fetch-bound work: clone, pull, `nix flake update`, `git push`."
+        },
+        "pressure_scaling": {
+          "default": true,
+          "description": "Scale each kind's concurrency down by host pressure (disk, fd, load). Off: the declared maxima stand.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "FlakeGate": {
       "description": "The check a bumped `flake.lock` must pass before tend commits it.",
       "oneOf": [
@@ -1306,6 +1333,29 @@
             "type": "string"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "KindBudget": {
+      "description": "The budget of one kind of flake-update work.",
+      "properties": {
+        "deadline": {
+          "default": null,
+          "description": "Deadline of one subprocess of this kind, seconds. None: the caller's own (fetch 1800 for `nix flake update`; build: the gate timeout, 600 on the CLI).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "max_concurrency": {
+          "default": 1,
+          "description": "Most steps doing this kind of work at once; pressure scales it down, never below 1. 0 is refused.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"
@@ -2475,6 +2525,21 @@
         },
         "rate_limit_floor": 200
       }
+    },
+    "flake_flow": {
+      "$ref": "#/$defs/FlakeFlowConfig",
+      "default": {
+        "build": {
+          "deadline": null,
+          "max_concurrency": 2
+        },
+        "fetch": {
+          "deadline": null,
+          "max_concurrency": 4
+        },
+        "pressure_scaling": true
+      },
+      "description": "How a flake-update plan runs: per-kind concurrency and deadlines, shared by `tend flake-update` and the daemons' stale-flake-lock remedy."
     },
     "flake_update_daemon": {
       "$ref": "#/$defs/FlakeUpdateDaemonConfig",
