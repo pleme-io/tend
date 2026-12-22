@@ -2013,6 +2013,10 @@
           "minimum": 0,
           "type": "integer"
         },
+        "render_session_start": {
+          "default": true,
+          "type": "boolean"
+        },
         "workers": {
           "default": 4,
           "format": "uint",
@@ -2692,6 +2696,7 @@
       "default": {
         "enable": true,
         "max_age_minutes": 30,
+        "render_session_start": true,
         "workers": 4
       },
       "description": "The status snapshot `tend hook session-start` reads."

@@ -654,6 +654,21 @@ pub(crate) async fn run_with_kanshou(
                             snapshot.total
                         );
                     }
+                    if cfg.status_snapshot.render_session_start {
+                        let render_cfg = cfg.clone();
+                        let rendered = tokio::task::spawn_blocking(move || {
+                            crate::hook::render_session_start_file(
+                                render_cfg,
+                                &crate::scan::session_start_render_path(),
+                            )
+                        })
+                        .await;
+                        match rendered {
+                            Ok(Ok(())) => {}
+                            Ok(Err(e)) => eprintln!("daemon: session-start render failed: {e:#}"),
+                            Err(e) => eprintln!("daemon: session-start render panicked: {e}"),
+                        }
+                    }
                 }
                 Ok(Err(e)) => eprintln!("daemon: status snapshot failed: {e:#}"),
                 Err(e) => eprintln!("daemon: status snapshot panicked: {e}"),

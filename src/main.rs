@@ -996,9 +996,10 @@ async fn main() -> Result<()> {
             };
             let mut raw = String::new();
             let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut raw);
-            if let Some(answer) = hook::run(event, loader(none()).load(), &raw) {
-                println!("{answer}");
-            }
+            print!(
+                "{}",
+                hook::printed(hook::run(event, loader(none()).load(), &raw).as_ref())
+            );
         }
 
         Commands::CargoTarget { action } => {

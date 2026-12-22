@@ -164,6 +164,16 @@ pub(crate) fn run(event: Event, config: anyhow::Result<Config>, raw: &str) -> Op
     }
 }
 
+#[must_use]
+pub(crate) fn printed(answer: Option<&Value>) -> String {
+    answer.map(|a| format!("{a}\n")).unwrap_or_default()
+}
+
+pub(crate) fn render_session_start_file(config: Config, path: &Path) -> anyhow::Result<()> {
+    let text = printed(run(Event::SessionStart, Ok(config), "{}").as_ref());
+    crate::agent_scratch::write_atomic(path, text.as_bytes())
+}
+
 pub(crate) fn with_system_note(answer: Option<Value>, note: Option<String>) -> Option<Value> {
     let Some(note) = note else { return answer };
     let mut value = answer.unwrap_or_else(|| json!({}));
@@ -1501,5 +1511,19 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("config unreadable: boom"));
+    }
+
+    #[test]
+    fn the_rendered_session_start_is_what_the_hook_prints() {
+        assert_eq!(printed(None), "");
+        assert_eq!(printed(Some(&json!({"a": 1}))), "{\"a\":1}\n");
+        let dir = tempfile::tempdir().unwrap();
+        let config = <Config as shikumi::TieredConfig>::bare();
+        let path = dir.path().join("status").join("session-start.json");
+        render_session_start_file(config.clone(), &path).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            printed(run(Event::SessionStart, Ok(config), "{}").as_ref())
+        );
     }
 }

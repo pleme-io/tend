@@ -14,6 +14,7 @@ pub struct StatusSnapshotConfig {
     pub enable: bool,
     pub max_age_minutes: u64,
     pub workers: usize,
+    pub render_session_start: bool,
 }
 
 impl Default for StatusSnapshotConfig {
@@ -22,6 +23,7 @@ impl Default for StatusSnapshotConfig {
             enable: true,
             max_age_minutes: 30,
             workers: 4,
+            render_session_start: true,
         }
     }
 }
@@ -277,6 +279,12 @@ pub(crate) fn snapshot_path() -> PathBuf {
     crate::cache::tend_cache_root()
         .join("status")
         .join("local.json")
+}
+
+pub(crate) fn session_start_render_path() -> PathBuf {
+    crate::cache::tend_cache_root()
+        .join("status")
+        .join("session-start.json")
 }
 
 pub(crate) fn read_snapshot(path: &Path) -> Option<Snapshot> {
