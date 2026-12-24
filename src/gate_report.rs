@@ -119,16 +119,48 @@ pub(crate) fn drv_name(drv: &str) -> String {
     }
 }
 
-fn blocks(stderr: &str) -> Vec<Vec<&str>> {
-    let mut out: Vec<Vec<&str>> = Vec::new();
+const IGNORED: &str = "error (ignored):";
+
+struct Block<'a> {
+    checking: Option<&'a str>,
+    lines: Vec<&'a str>,
+}
+
+fn is_progress(line: &str) -> bool {
+    [
+        "checking ",
+        "evaluating ",
+        "derivation evaluated to ",
+        "building '",
+        "running ",
+        "trace: ",
+        "warning: ",
+    ]
+    .iter()
+    .any(|p| line.starts_with(p))
+}
+
+fn blocks(stderr: &str) -> Vec<Block<'_>> {
+    let mut out: Vec<Block<'_>> = Vec::new();
+    let mut checking = None;
+    let mut open = false;
     for line in stderr.lines() {
-        if line.starts_with("error:") || out.is_empty() {
-            out.push(vec![line]);
-        } else if let Some(b) = out.last_mut() {
-            b.push(line);
+        if line.starts_with("error:") || line.starts_with(IGNORED) {
+            out.push(Block {
+                checking: checking.filter(|_| line.starts_with(IGNORED)),
+                lines: vec![line],
+            });
+            open = true;
+        } else if is_progress(line) {
+            open = false;
+            checking = line
+                .strip_prefix("checking derivation ")
+                .map(|l| l.trim_end_matches('.'))
+                .or(checking);
+        } else if let Some(b) = out.last_mut().filter(|_| open) {
+            b.lines.push(line);
         }
     }
-    out.retain(|b| b.first().is_some_and(|l| l.starts_with("error:")));
     out
 }
 
@@ -167,6 +199,11 @@ fn first_error(block: &[&str]) -> String {
     if let Some(l) = block.iter().map(|l| l.trim()).find(|l| l.starts_with("Reason:")) {
         return l.to_string();
     }
+    if block[0].starts_with(IGNORED) && block[0].trim_end().ends_with(':') {
+        if let Some(l) = block[1..].iter().map(|l| l.trim()).find(|l| !l.is_empty()) {
+            return l.trim_start_matches("- ").to_string();
+        }
+    }
     block
         .iter()
         .rev()
@@ -176,15 +213,25 @@ fn first_error(block: &[&str]) -> String {
         .to_string()
 }
 
-fn eval_subject(block: &[&str]) -> String {
+fn eval_subject(block: &Block<'_>) -> String {
     block
+        .lines
         .iter()
         .find_map(|l| {
             let i = l.find("flake output '")? + "flake output '".len();
             let rest = &l[i..];
             Some(rest[..rest.find('\'')?].to_string())
         })
+        .or_else(|| block.checking.map(str::to_string))
         .unwrap_or_else(|| "eval".to_string())
+}
+
+#[must_use]
+pub(crate) fn named_reason(reason: String, failures: &[GateFailure]) -> String {
+    match failures.first().filter(|_| is_summary(&reason)) {
+        Some(f) => format!("{}: {}", f.derivation, f.first_error),
+        None => reason,
+    }
 }
 
 #[must_use]
@@ -192,8 +239,8 @@ pub(crate) fn parse(stderr: &str, inputs: &[String], own: &str) -> Vec<GateFailu
     let mut seen = std::collections::BTreeSet::new();
     let mut out = Vec::new();
     for block in blocks(stderr) {
-        let head = block[0];
-        if is_summary(head) || is_dependency_failure(&block) {
+        let head = block.lines[0];
+        if is_summary(head) || is_dependency_failure(&block.lines) {
             continue;
         }
         let root_build = head.contains("Cannot build '") || head.contains("builder for '");
@@ -209,7 +256,7 @@ pub(crate) fn parse(stderr: &str, inputs: &[String], own: &str) -> Vec<GateFailu
         }
         out.push(GateFailure {
             input: owner(&derivation, inputs, own),
-            first_error: first_error(&block),
+            first_error: first_error(&block.lines),
             derivation,
         });
     }
@@ -287,6 +334,43 @@ mod tests {
         assert_eq!(f[0].derivation, "checks");
         assert_eq!(f[0].input, "nix");
         assert_eq!(f[0].first_error, "error: attribute 'rubrica' missing");
+    }
+
+    const IGNORED_ASSERTION: &str = "evaluating flake...\nchecking flake output 'devShells'...\nchecking derivation devShells.x86_64-linux.default...\nerror (ignored): Failed assertions:\n- devenv was not able to determine the current directory.\n  \n  See https://devenv.sh/guides/using-with-flakes/ how to use it with flakes.\n  \n\nerror: some errors were encountered during the evaluation\n";
+
+    const IGNORED_BUILD: &str = "checking derivation packages.x86_64-linux.default...\nbuilding '/nix/store/cnmv29smxqpfmnbyfkqmslvnrzk7pk2b-cargo-build-spec-ifd.drv'...\nerror (ignored): Cannot build '/nix/store/cnmv29smxqpfmnbyfkqmslvnrzk7pk2b-cargo-build-spec-ifd.drv'.\nReason: builder failed with exit code 1.\nLast 2 log lines:\n> gen: error: failed to read Cargo.toml\n> No such file or directory (os error 2)\nchecking app 'apps.x86_64-linux.regen'...\nwarning: app 'apps.x86_64-linux.regen' lacks attribute 'meta'\nerror: some errors were encountered during the evaluation\n";
+
+    #[test]
+    fn an_ignored_eval_error_is_a_failure_named_by_what_was_being_checked() {
+        let f = parse(IGNORED_ASSERTION, &[], "AppStore");
+        assert_eq!(
+            f,
+            vec![GateFailure {
+                input: "AppStore".into(),
+                derivation: "devShells.x86_64-linux.default".into(),
+                first_error: "devenv was not able to determine the current directory.".into(),
+            }]
+        );
+    }
+
+    #[test]
+    fn an_ignored_build_error_names_its_derivation_and_builder_error() {
+        let f = parse(IGNORED_BUILD, &[], "afinar");
+        assert_eq!(f.len(), 1, "{f:#?}");
+        assert_eq!(f[0].derivation, "cargo-build-spec-ifd");
+        assert_eq!(f[0].first_error, "gen: error: failed to read Cargo.toml");
+    }
+
+    #[test]
+    fn a_summary_reason_is_replaced_by_the_first_failure_and_a_real_one_is_kept() {
+        let f = parse(IGNORED_BUILD, &[], "afinar");
+        let summary = "error: some errors were encountered during the evaluation";
+        assert_eq!(
+            named_reason(summary.into(), &f),
+            "cargo-build-spec-ifd: gen: error: failed to read Cargo.toml"
+        );
+        assert_eq!(named_reason(summary.into(), &[]), summary);
+        assert_eq!(named_reason("error: boom".into(), &f), "error: boom");
     }
 
     #[test]

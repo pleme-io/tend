@@ -611,11 +611,16 @@ impl SystemTools {
         args: &[&str],
         secs: u64,
     ) -> Result<std::process::Output> {
-        let argv = flake::gate_argv(program, args, self.gate_slice.as_deref(), secs, &|k| {
-            std::env::var(k).ok()
-        });
+        let argv = flake::gate_argv(
+            program,
+            args,
+            self.gate_slice.as_deref(),
+            secs,
+            dir,
+            &|k| std::env::var(k).ok(),
+        );
         let mut c = Command::new(&argv[0]);
-        c.args(&argv[1..]).current_dir(dir);
+        c.args(&argv[1..]).current_dir(dir).env("PWD", dir);
         run_bounded_sync(c, secs, program)
     }
 }

@@ -184,12 +184,13 @@ fn gate_report_of(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "self".to_string());
     let inputs = crate::gate_report::owners_of(repo_path);
+    let failures = crate::gate_report::parse(stderr, &inputs, &own);
     crate::gate_report::GateReport {
-        failures: crate::gate_report::parse(stderr, &inputs, &own),
+        reason: crate::gate_report::named_reason(reason, &failures),
+        failures,
         repo: own,
         gate: spec.gate,
         keep_going: spec.keep_going,
-        reason,
     }
 }
 
@@ -235,11 +236,18 @@ fn run_flake_check(
     } else {
         spec.timeout_secs
     };
-    let argv = gate_argv("nix", &args, spec.slice.as_deref(), deadline, &|k| {
-        std::env::var(k).ok()
-    });
+    let argv = gate_argv(
+        "nix",
+        &args,
+        spec.slice.as_deref(),
+        deadline,
+        repo_path,
+        &|k| std::env::var(k).ok(),
+    );
     let mut c = Command::new(&argv[0]);
-    c.args(&argv[1..]).current_dir(repo_path);
+    c.args(&argv[1..])
+        .current_dir(repo_path)
+        .env("PWD", repo_path);
     run_bounded_sync(c, deadline, what)
 }
 
@@ -273,6 +281,7 @@ pub(crate) fn gate_argv(
     args: &[&str],
     slice: Option<&str>,
     deadline_secs: u64,
+    dir: &std::path::Path,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<String> {
     let nix = std::iter::once(program.to_string()).chain(args.iter().map(|a| a.to_string()));
@@ -298,6 +307,7 @@ pub(crate) fn gate_argv(
             .filter(|k| env(k).is_some())
             .map(|k| format!("--setenv={k}")),
     );
+    argv.push(format!("--setenv=PWD={}", dir.display()));
     argv.extend(nix);
     argv
 }
@@ -2096,7 +2106,14 @@ mod gate_tests {
 
     #[test]
     fn a_gate_without_a_slice_runs_nix_in_place() {
-        let argv = gate_argv("nix", &["flake", "check"], None, 60, &|_| Some("x".into()));
+        let argv = gate_argv(
+            "nix",
+            &["flake", "check"],
+            None,
+            60,
+            std::path::Path::new("/repo"),
+            &|_| Some("x".into()),
+        );
         assert_eq!(argv, vec!["nix", "flake", "check"]);
     }
 
@@ -2113,6 +2130,7 @@ mod gate_tests {
             &flake_check_args(false, FlakeGate::Build, false),
             Some("system-build.slice"),
             3600,
+            std::path::Path::new("/home/luis/code/repo"),
             &env,
         );
         assert_eq!(argv[0], "systemd-run");
@@ -2130,7 +2148,10 @@ mod gate_tests {
             .iter()
             .filter_map(|a| a.strip_prefix("--setenv="))
             .collect();
-        assert_eq!(setenv, vec!["HOME", "PATH", "USER"]);
+        assert_eq!(
+            setenv,
+            vec!["HOME", "PATH", "USER", "PWD=/home/luis/code/repo"]
+        );
         let nix = argv.iter().position(|a| a == "nix").unwrap();
         assert_eq!(&argv[nix..], &["nix", "flake", "check", "--no-warn-dirty"]);
     }
