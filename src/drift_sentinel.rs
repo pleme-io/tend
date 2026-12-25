@@ -221,6 +221,16 @@ pub fn default_checks() -> BTreeMap<String, DriftCheck> {
             360,
         ),
     );
+    checks.insert(
+        "spec".to_owned(),
+        command_check(
+            "spec",
+            "pleme-io/bidama-tsukiawase",
+            &["nix", "build", ".#checks.{system}.spec", "--no-link"],
+            &[&at("engenho")],
+            720,
+        ),
+    );
     checks
 }
 
@@ -1593,6 +1603,7 @@ mod tests {
             "service",
             "chart",
             "skill",
+            "spec",
         ] {
             assert!(kinds.iter().any(|x| x == k), "no default check for {k}");
         }

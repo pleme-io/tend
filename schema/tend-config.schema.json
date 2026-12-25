@@ -695,6 +695,29 @@
               "template": "pleme-io/blackmatter-pleme",
               "timeout_minutes": 30,
               "workflow": ""
+            },
+            "spec": {
+              "branch": "main",
+              "cadence_minutes": 720,
+              "command": [
+                "nix",
+                "build",
+                ".#checks.{system}.spec",
+                "--no-link"
+              ],
+              "dirs": [
+                "~/code/github/pleme-io/engenho"
+              ],
+              "drift_on": [],
+              "enable": true,
+              "kind": "spec",
+              "read": "exit-status",
+              "red_window_hours": 24,
+              "repos": [],
+              "source": "command",
+              "template": "pleme-io/bidama-tsukiawase",
+              "timeout_minutes": 30,
+              "workflow": ""
             }
           },
           "type": "object"
@@ -2525,6 +2548,29 @@
             "repos": [],
             "source": "command",
             "template": "pleme-io/blackmatter-pleme",
+            "timeout_minutes": 30,
+            "workflow": ""
+          },
+          "spec": {
+            "branch": "main",
+            "cadence_minutes": 720,
+            "command": [
+              "nix",
+              "build",
+              ".#checks.{system}.spec",
+              "--no-link"
+            ],
+            "dirs": [
+              "~/code/github/pleme-io/engenho"
+            ],
+            "drift_on": [],
+            "enable": true,
+            "kind": "spec",
+            "read": "exit-status",
+            "red_window_hours": 24,
+            "repos": [],
+            "source": "command",
+            "template": "pleme-io/bidama-tsukiawase",
             "timeout_minutes": 30,
             "workflow": ""
           }
