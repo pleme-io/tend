@@ -349,7 +349,7 @@ mod tests {
         )
         .unwrap();
         std::fs::write(dir.join(".rustc_info.json"), r#"{"rustc_fingerprint":1}"#).unwrap();
-        std::fs::write(dir.join("debug/blob"), vec![7u8; 64 * 1024]).unwrap();
+        crate::test_support::allocated_blob(&dir.join("debug/blob"), 64 * 1024);
     }
 
     #[test]

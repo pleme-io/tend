@@ -1292,14 +1292,23 @@ mod tests {
 
     #[test]
     fn a_live_open_file_in_the_dir_keeps_it() {
+        struct Once(std::cell::Cell<Option<OpenView>>);
+        impl OpenFiles for Once {
+            fn open(&self) -> OpenView {
+                self.0.take().expect("the open files are read once a run")
+            }
+        }
         let tmp = TempDir::new().unwrap();
         let root = tmp.path().join("root");
         let dir = marked(&root, "open", 10, 3);
         let held = std::fs::File::open(dir.join("build/blob")).unwrap();
+        let view = SystemOpenFiles.open();
+        let seen = matches!(view, OpenView::Seen(_));
+        let open = Once(std::cell::Cell::new(Some(view)));
         let p = |_: &Path| false;
         let host = Host {
             procs: &crate::cargo_target::SystemProcessTable,
-            open: &SystemOpenFiles,
+            open: &open,
             pressured: &p,
         };
         let out = run(&decl(settings(&root, &[])), Mode::Apply, now(), &host).unwrap();
@@ -1307,9 +1316,7 @@ mod tests {
         let Outcome::Ran(r) = out else { panic!("on") };
         assert!(dir.exists(), "{r:#?}");
         assert!(!r.scratch[0].verdict.removes());
-        if matches!(r.processes, Sight::Seen { .. })
-            && matches!(SystemOpenFiles.open(), OpenView::Seen(_))
-        {
+        if matches!(r.processes, Sight::Seen { .. }) && seen {
             assert_eq!(r.scratch[0].process, ProcessUse::Used, "{r:#?}");
         }
     }

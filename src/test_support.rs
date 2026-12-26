@@ -16,6 +16,30 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_owned()
 }
 
+pub fn allocated_blob(path: &Path, bytes: usize) {
+    use std::os::unix::fs::MetadataExt;
+    let mut x = 0x9E37_79B9_7F4A_7C15_u64;
+    let body: Vec<u8> = (0..bytes)
+        .map(|_| {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x.to_le_bytes()[3]
+        })
+        .collect();
+    std::fs::write(path, body).unwrap();
+    std::fs::File::open(path).unwrap().sync_all().unwrap();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while std::fs::metadata(path).unwrap().blocks() * 512 < bytes as u64 {
+        assert!(
+            std::time::Instant::now() < until,
+            "{}: the disk never counted {bytes} bytes",
+            path.display()
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
 pub fn dead_api() -> todoku::GitHubClient {
     todoku::GitHubClient::from_client(
         todoku::HttpClient::builder()

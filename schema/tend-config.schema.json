@@ -706,7 +706,8 @@
                 "--no-link"
               ],
               "dirs": [
-                "~/code/github/pleme-io/engenho"
+                "~/code/github/pleme-io/engenho",
+                "~/code/github/pleme-io/bidama-tsukiawase"
               ],
               "drift_on": [],
               "enable": true,
@@ -2561,7 +2562,8 @@
               "--no-link"
             ],
             "dirs": [
-              "~/code/github/pleme-io/engenho"
+              "~/code/github/pleme-io/engenho",
+              "~/code/github/pleme-io/bidama-tsukiawase"
             ],
             "drift_on": [],
             "enable": true,

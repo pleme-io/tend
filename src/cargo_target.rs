@@ -2398,7 +2398,8 @@ mod tests {
     #[test]
     fn measure_counts_hard_links_once() {
         let tmp = TempDir::new().unwrap();
-        let t = cargo_target(tmp.path(), "r", 64 * 1024);
+        let t = cargo_target(tmp.path(), "r", 0);
+        crate::test_support::allocated_blob(&t.join("debug/blob"), 64 * 1024);
         let one = CargoTargetDir::recognize(&t, STRICT).unwrap();
         let before = measure(tmp.path(), one).unwrap().candidate.bytes;
         std::fs::hard_link(t.join("debug/blob"), t.join("debug/blob-link")).unwrap();
