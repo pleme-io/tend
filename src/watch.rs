@@ -1660,7 +1660,7 @@ async fn run_certify(matrix_file: &Path) -> Result<()> {
 ///
 /// Returns `(locked_rev, owner, repo)`. Skips inputs using `follows` (JSON array)
 /// with a descriptive error.
-fn parse_flake_lock_input(
+pub(crate) fn parse_flake_lock_input(
     flake_lock_path: &Path,
     input_name: &str,
 ) -> Result<(String, String, String)> {
@@ -4054,6 +4054,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "test-input".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4110,6 +4111,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "up-to-date".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4164,6 +4166,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "explicit-upstream".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4213,6 +4216,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "cached-input".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4271,6 +4275,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "tags-input".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4337,6 +4342,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "tags-same".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4396,6 +4402,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "hook-test".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4464,6 +4471,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "bad-lock".to_string(),
             repo: "my-repo".to_string(),
             input: "whatever".to_string(),
@@ -4508,6 +4516,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "api-fail".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4553,6 +4562,7 @@ auto_commit: false
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "bad-format".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),
@@ -4659,6 +4669,7 @@ language = "go"
         ws.base_dir = tmp.to_string_lossy().to_string();
         ws.extra_repos = vec![];
         ws.watch.as_mut().unwrap().flake_input_watches = vec![FlakeInputWatch {
+            lane: crate::config::InputLane::default(),
             name: "ac-test".to_string(),
             repo: "my-repo".to_string(),
             input: "my-input".to_string(),

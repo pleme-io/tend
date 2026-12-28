@@ -12,6 +12,13 @@ pub(crate) fn seat_view(
             fr.gate_slice = chain.gate_slice.clone();
         }
     }
+    if let Some(w) = ws.watch.as_mut() {
+        for fiw in w.flake_input_watches.iter_mut().filter(|f| f.lane.enable) {
+            fiw.auto_update = false;
+            fiw.auto_commit = false;
+            fiw.auto_propagate = None;
+        }
+    }
     if daemon.lock_writes {
         return ws;
     }
@@ -24,6 +31,7 @@ pub(crate) fn seat_view(
             fiw.auto_update = false;
             fiw.auto_commit = false;
             fiw.auto_propagate = None;
+            fiw.lane.enable = false;
         }
     }
     ws
@@ -113,5 +121,18 @@ watch:
             w.flake_refresh.unwrap().gate_slice.as_deref(),
             Some("system-build.slice")
         );
+    }
+
+    #[test]
+    fn an_input_with_a_lane_has_no_second_writer_in_the_cycle() {
+        let mut ws = writer_workspace();
+        ws.watch.as_mut().unwrap().flake_input_watches[0].lane.enable = true;
+        let ws = seat_view(
+            &ws,
+            &DaemonConfig::default(),
+            &FlakeUpdateDaemonConfig::default(),
+        );
+        let f = &ws.watch.unwrap().flake_input_watches[0];
+        assert!(!f.auto_update && !f.auto_commit && f.auto_propagate.is_none());
     }
 }

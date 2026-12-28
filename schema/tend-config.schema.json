@@ -921,6 +921,18 @@
           "description": "Flake input name in flake.lock",
           "type": "string"
         },
+        "lane": {
+          "$ref": "#/$defs/InputLane",
+          "default": {
+            "attempts": 3,
+            "build": [],
+            "enable": false,
+            "eval": [],
+            "gate_timeout": 1800,
+            "interval": 600
+          },
+          "description": "Bump this input on its own clock, beside the cycle, so a long cycle never delays it."
+        },
         "mode": {
           "$ref": "#/$defs/FlakeInputMode",
           "default": "commits",
@@ -1365,6 +1377,54 @@
             "type": "string"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "InputLane": {
+      "description": "A lock bump that runs beside the reconcile cycle, in a clone tend owns, on\nthe host that writes locks (`daemon.lock_writes`).",
+      "properties": {
+        "attempts": {
+          "default": 3,
+          "description": "Bumps tried in one look when the branch moves under the push; each one is gated again.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "build": {
+          "default": [],
+          "description": "Installables that must build from the bumped lock before it is pushed; an input name resolves through that lock (`claude-code#claude-code`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enable": {
+          "default": false,
+          "description": "Run the lane. On, the cycle only reports this input; the lane is its one writer.",
+          "type": "boolean"
+        },
+        "eval": {
+          "default": [],
+          "description": "Installables that must evaluate from the bumped lock before it is pushed, for systems this host cannot build.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "gate_timeout": {
+          "default": 1800,
+          "description": "Deadline of one gate command, seconds.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "interval": {
+          "default": 600,
+          "description": "Seconds between two looks at upstream.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"

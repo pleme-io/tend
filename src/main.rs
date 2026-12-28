@@ -26,6 +26,7 @@ mod flags;
 mod gh_auth;
 mod heartbeat;
 mod hook;
+mod input_lane;
 mod kanshou_state;
 mod mcp;
 mod pressure;
@@ -156,6 +157,15 @@ enum Commands {
     CargoTarget {
         #[command(subcommand)]
         action: CargoTargetAction,
+    },
+
+    #[command(
+        about = "Run every enabled input lane once: bump, gate and push one flake input, beside the daemon cycle",
+        long_about = "For each watch.flake_input_watches[] with lane.enable, on the host that writes locks: compare the locked rev with upstream HEAD, run nix flake update <input> in a clone tend owns, build and evaluate the declared installables from the bumped lock, commit and push. A failed gate pushes nothing. The daemon runs the same lanes every lane.interval seconds; the outcome is ~/.cache/tend/daemon/input-lane-beat.json."
+    )]
+    InputLane {
+        #[arg(long, help = "Only this workspace")]
+        workspace: Option<String>,
     },
 
     #[command(
@@ -1122,6 +1132,13 @@ async fn main() -> Result<()> {
                 println!("{}", serde_json::to_string_pretty(&census)?);
             } else {
                 build_cache::print(&census);
+            }
+        }
+
+        Commands::InputLane { workspace } => {
+            let cfg = loader(none()).load()?;
+            for line in input_lane::run_once(&cfg, workspace.as_deref())? {
+                println!("{line}");
             }
         }
 

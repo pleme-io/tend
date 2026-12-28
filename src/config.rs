@@ -854,6 +854,41 @@ pub struct FlakeInputWatch {
     /// Hooks to run when staleness is detected
     #[serde(default)]
     pub post_hooks: Vec<PostHook>,
+    /// Bump this input on its own clock, beside the cycle, so a long cycle never delays it.
+    #[serde(default)]
+    pub lane: InputLane,
+}
+
+/// A lock bump that runs beside the reconcile cycle, in a clone tend owns, on
+/// the host that writes locks (`daemon.lock_writes`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct InputLane {
+    /// Run the lane. On, the cycle only reports this input; the lane is its one writer.
+    pub enable: bool,
+    /// Seconds between two looks at upstream.
+    pub interval: u64,
+    /// Installables that must build from the bumped lock before it is pushed; an input name resolves through that lock (`claude-code#claude-code`).
+    pub build: Vec<String>,
+    /// Installables that must evaluate from the bumped lock before it is pushed, for systems this host cannot build.
+    pub eval: Vec<String>,
+    /// Deadline of one gate command, seconds.
+    pub gate_timeout: u64,
+    /// Bumps tried in one look when the branch moves under the push; each one is gated again.
+    pub attempts: u32,
+}
+
+impl Default for InputLane {
+    fn default() -> Self {
+        Self {
+            enable: false,
+            interval: 600,
+            build: Vec::new(),
+            eval: Vec::new(),
+            gate_timeout: 1800,
+            attempts: 3,
+        }
+    }
 }
 
 impl Default for FlakeRefreshConfig {

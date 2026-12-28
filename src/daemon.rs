@@ -126,6 +126,11 @@ pub(crate) async fn run_with_kanshou(
     // SIGINT. `tokio::signal::ctrl_c` alone misses SIGTERM from launchd.
     let shutdown = tsunagu::ShutdownController::install();
     tokio::spawn(agent_scratch_loop(shutdown.token()));
+    tokio::spawn(crate::input_lane::run_loop(
+        opts.loader.clone(),
+        opts.workspace.clone(),
+        shutdown.token(),
+    ));
 
     // External reload poke: SIGHUP forgets the memoized GitHub token and
     // wakes the loop, which re-resolves the whole config (including
