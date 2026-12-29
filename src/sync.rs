@@ -1004,8 +1004,8 @@ pub(crate) enum PullOutcome {
     /// message that does not contain it.
     NoRemoteSkipped,
     /// The repo has a remote but **no commits on either side** — an empty
-    /// upstream cloned into an unborn checkout. There is nothing to pull,
-    /// so the pull was skipped without running git.
+    /// upstream cloned into an unborn checkout. The fetch found nothing, so
+    /// there is nothing to merge.
     ///
     /// Same shape as [`PullOutcome::NoRemoteSkipped`] one step over, and it
     /// exists for the same reason: git's message cannot carry the
@@ -1137,6 +1137,14 @@ fn head_sha(repo_path: &Path) -> Option<String> {
     }
 }
 
+fn upstream_exists(repo_path: &Path) -> bool {
+    Command::new("git")
+        .args(["rev-parse", "--verify", "--quiet", "@{u}"])
+        .current_dir(repo_path)
+        .output()
+        .is_ok_and(|out| out.status.success())
+}
+
 /// Pull one repo. The unit shared by the batch driver and the
 /// per-repo Job wrapper — there is no other path that runs `git pull`.
 ///
@@ -1164,15 +1172,6 @@ pub(crate) fn pull_one_repo(
         return Ok(PullOutcome::NoRemoteSkipped);
     }
 
-    // Observe the subject one step further: a remote that exists but has
-    // nothing in it (see `PullOutcome::EmptySkipped`).
-    if is_unborn_with_empty_remote(repo_path)? {
-        if !quiet {
-            println!("  empty on both sides (skipped): {repo_label}");
-        }
-        return Ok(PullOutcome::EmptySkipped);
-    }
-
     let before = head_sha(repo_path);
 
     // fetch, then fast-forward to the upstream: never a plain `git pull`. A
@@ -1196,6 +1195,15 @@ pub(crate) fn pull_one_repo(
         crate::backoff::note_fetch(repo_path, None);
     }
 
+    // Asked after the fetch: before it, a repo cloned while it was empty was
+    // skipped forever and never saw its first commit.
+    if is_unborn_with_empty_remote(repo_path)? {
+        if !quiet {
+            println!("  empty on both sides (skipped): {repo_label}");
+        }
+        return Ok(PullOutcome::EmptySkipped);
+    }
+
     if is_dirty(repo_path)? {
         if crate::diverged::fast_forward_dirty(repo_path) {
             println!("  fast-forwarded beneath local changes: {repo_label}");
@@ -1207,7 +1215,11 @@ pub(crate) fn pull_one_repo(
         return Ok(PullOutcome::DirtySkipped);
     }
 
-    if let Some(why) = Unpullable::of(&branch_status(repo_path)?) {
+    // git reports no ahead/behind for an unborn branch, which reads as "gone"
+    // even when the upstream is there and the first merge would fill it.
+    let first_commit = before.is_none() && upstream_exists(repo_path);
+    let unpullable = Unpullable::of(&branch_status(repo_path)?).filter(|_| !first_commit);
+    if let Some(why) = unpullable {
         if matches!(why, Unpullable::Diverged { .. }) {
             if let Some(settled) = crate::diverged::settle(repo_path) {
                 println!("  {}: {repo_label}", settled.describe());
@@ -1824,6 +1836,29 @@ mod tests {
         assert_eq!(pull_one_repo(&subject, true, "s").unwrap(), PullOutcome::Updated);
         assert!(subject.join("b").exists());
         std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn a_repo_cloned_empty_gets_its_first_commit() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let tmp = dir.path();
+        let remote = tmp.join("remote.git");
+        git(tmp, &["init", "-q", "--bare", "-b", "main", "remote.git"]);
+        git(tmp, &["clone", "-q", remote.to_str().unwrap(), "subject"]);
+        let subject = tmp.join("subject");
+        git(&subject, &["symbolic-ref", "HEAD", "refs/heads/main"]);
+        git(&subject, &["config", "branch.main.remote", "origin"]);
+        git(&subject, &["config", "branch.main.merge", "refs/heads/main"]);
+        assert_eq!(pull_one_repo(&subject, true, "s").unwrap(), PullOutcome::EmptySkipped);
+
+        let pusher = tmp.join("pusher");
+        init_repo(&pusher);
+        write_commit(&pusher, "a", "1\n", "first");
+        git(&pusher, &["remote", "add", "origin", remote.to_str().unwrap()]);
+        git(&pusher, &["push", "-q", "origin", "HEAD:main"]);
+        assert_eq!(pull_one_repo(&subject, true, "s").unwrap(), PullOutcome::Updated);
+        assert!(subject.join("a").exists());
+        assert_eq!(pull_one_repo(&subject, true, "s").unwrap(), PullOutcome::UpToDate);
     }
 
     /// Regression guard for the incident this variant exists to catch: a
