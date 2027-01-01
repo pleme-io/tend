@@ -10,6 +10,11 @@ use("retsu", %i[first flat_map size])
 
 use("shuugou", %i[group_by unique])
 
+@doc """
+gib: The bytes in a GiB.
+
+    gib #=> 1073741824
+"""
 def gib()
   1024 * 1024 * 1024
 end
@@ -25,10 +30,20 @@ def gib_words(b)
   "#{floor(tenths / 10)}.#{tenths - floor(tenths / 10) * 10} GiB"
 end
 
+@doc """
+bytes_of_all: The bytes of all the rows together.
+
+    bytes_of_all([{"bytes" => 4}, {"bytes" => 6}]) #=> 10
+"""
 def bytes_of_all(rows)
   reduce((acc, r) -> acc + r["bytes"], 0, rows)
 end
 
+@doc """
+oversize: The verdict on a scratchpad at or past the threshold, in a list, and no verdict below it. A threshold of 0 turns it off.
+
+    oversize({"path" => "/p", "bytes" => 9, "targets" => []}, {"threshold" => 0}) #=> []
+"""
 def oversize(pad, settings)
   t = settings["threshold"]
   if t > 0 and pad["bytes"] >= t
@@ -46,6 +61,11 @@ def oversize(pad, settings)
   end
 end
 
+@doc """
+duplicate: The verdict on one repo's targets in a scratchpad, in a list: two or more checkouts each hold one. Two targets in one checkout are no verdict.
+
+    duplicate({"path" => "/p"}, ["o/r", [{"path" => "/p/a/target", "checkout" => "/p/a", "bytes" => 1}]]) #=> []
+"""
 def duplicate(pad, group)
   rows = group[1]
   checkouts = unique(map((r) -> r["checkout"], rows))
@@ -65,6 +85,11 @@ def duplicate(pad, group)
   end
 end
 
+@doc """
+duplicates: The duplicate-targets verdicts of one scratchpad, repo by repo. A shared target dir, which no repo owns, is never one.
+
+    duplicates({"path" => "/p", "targets" => []}, {"duplicates" => true}) #=> []
+"""
 def duplicates(pad, settings)
   if settings["duplicates"]
     owned = filter((t) -> not t["repo"].nil?, pad["targets"])
@@ -97,6 +122,11 @@ def line(v)
   end
 end
 
+@doc """
+lines: Every verdict as its sentence.
+
+    lines([]) #=> []
+"""
 def lines(verdicts)
   map(line, verdicts)
 end

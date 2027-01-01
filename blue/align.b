@@ -1,26 +1,56 @@
 use("junjo", %i[sort sort_stable_by])
 use("retsu", %i[first flat_map is_empty rest size])
 
+@doc """
+edge_repo: The repo that depends, in an edge.
+
+    edge_repo(["a", "b"]) #=> "a"
+"""
 def edge_repo(e)
   first(e)
 end
 
+@doc """
+edge_dep: The repo it depends on, in an edge.
+
+    edge_dep(["a", "b"]) #=> "b"
+"""
 def edge_dep(e)
   e[1]
 end
 
+@doc """
+pin_repo: The repo that holds a pin.
+
+    pin_repo(["a", "serde", "1.0"]) #=> "a"
+"""
 def pin_repo(p)
   first(p)
 end
 
+@doc """
+pin_item: What a pin names.
+
+    pin_item(["a", "serde", "1.0"]) #=> "serde"
+"""
 def pin_item(p)
   p[1]
 end
 
+@doc """
+pin_version: The version a pin holds.
+
+    pin_version(["a", "serde", "1.0"]) #=> "1.0"
+"""
 def pin_version(p)
   p[2]
 end
 
+@doc """
+lookup: The value under a key, or the fallback where there is none.
+
+    lookup({"a" => 1}, "b", 0) #=> 0
+"""
 def lookup(m, k, fallback)
   v = get(m, k)
   if v.nil?
@@ -30,30 +60,63 @@ def lookup(m, k, fallback)
   end
 end
 
+@doc """
+mark: A set with one more member.
+
+    has(mark({}, "a"), "a") #=> true
+"""
 def mark(set, k)
   assoc(set, k, true)
 end
 
+@doc """
+has: Whether a set holds a member.
+
+    has({}, "a") #=> false
+"""
 def has(set, k)
   get(set, k) == true
 end
 
+@doc """
+members: The members of a set.
+
+    members(mark({}, "a")) #=> ["a"]
+"""
 def members(set)
   map(first, map_entries(set))
 end
 
+@doc """
+grow: A map of lists with a value put first in the list under a key.
+
+    grow({"a" => [1]}, "a", 2) #=> {"a" => [2, 1]}
+"""
 def grow(m, k, v)
   assoc(m, k, cons(v, lookup(m, k, [])))
 end
 
+@doc """
+down_map: The repos each repo depends on.
+
+    down_map([["a", "b"]]) #=> {"a" => ["b"]}
+"""
 def down_map(edges)
   reduce((m, e) -> grow(m, edge_repo(e), edge_dep(e)), {}, edges)
 end
 
+@doc """
+up_map: The repos that depend on each repo.
+
+    up_map([["a", "b"]]) #=> {"b" => ["a"]}
+"""
 def up_map(edges)
   reduce((m, e) -> grow(m, edge_dep(e), edge_repo(e)), {}, edges)
 end
 
+@doc """
+spread: Every repo reachable from the frontier in either direction, added to the ones seen.
+"""
 def spread(down, up, frontier, seen)
   if is_empty(frontier)
     seen
@@ -67,6 +130,11 @@ def spread(down, up, frontier, seen)
   end
 end
 
+@doc """
+tree_ids: The tree each repo belongs to, named by the first of its repos met. Two repos share a tree when edges join them.
+
+    tree_ids({"a" => ["b"]}, {"b" => ["a"]}, %w[a b c]) #=> {"a" => "a", "b" => "a", "c" => "c"}
+"""
 def tree_ids(down, up, ns)
   reduce(
     fn(ids, n)
@@ -85,6 +153,12 @@ def tree_ids(down, up, ns)
   )
 end
 
+@doc """
+walk: The waves of repos, each wave depending only on the ones before it, and the repos a cycle keeps out.
+
+    walk({"a" => ["b"]}, %w[a b], {}, []) #=> [[["b"], ["a"]], []]
+    walk({"a" => ["b"], "b" => ["a"]}, %w[a b], {}, []) #=> [[], ["a", "b"]]
+"""
 def walk(down, remaining, done, waves)
   if is_empty(remaining)
     [waves, []]
@@ -109,6 +183,11 @@ def walk(down, remaining, done, waves)
   end
 end
 
+@doc """
+wave_index: The number of the wave each repo is in, counted from `i`.
+
+    wave_index([["b"], ["a"]], 0, {}) #=> {"b" => 0, "a" => 1}
+"""
 def wave_index(waves, i, acc)
   if is_empty(waves)
     acc
@@ -121,6 +200,12 @@ def wave_index(waves, i, acc)
   end
 end
 
+@doc """
+ordered_edge: Whether a dependency comes in an earlier wave than the repo that needs it. An edge with an end in no wave passes.
+
+    ordered_edge({"a" => 1, "b" => 0}, ["a", "b"]) #=> true
+    ordered_edge({"a" => 0, "b" => 0}, ["a", "b"]) #=> false
+"""
 def ordered_edge(index, e)
   r = get(index, edge_repo(e))
   d = get(index, edge_dep(e))
@@ -131,22 +216,48 @@ def ordered_edge(index, e)
   end
 end
 
+@doc """
+is_topological: Whether every edge is ordered.
+
+    is_topological([["a", "b"]], {"a" => 1, "b" => 0}) #=> true
+"""
 def is_topological(edges, index)
   size(filter((e) -> ordered_edge(index, e) == false, edges)) == 0
 end
 
+@doc """
+covers: Whether every repo is in a wave.
+
+    covers(%w[a b], {"a" => 0}) #=> false
+"""
 def covers(ns, index)
   size(filter((n) -> get(index, n).nil?, ns)) == 0
 end
 
+@doc """
+tally: How many times each version is held.
+
+    tally(%w[1 2 1]) #=> {"1" => 2, "2" => 1}
+"""
 def tally(versions)
   reduce((m, v) -> assoc(m, v, lookup(m, v, 0) + 1), {}, versions)
 end
 
+@doc """
+distinct: The versions held, each once, sorted.
+
+    distinct(%w[2 1 2]) #=> ["1", "2"]
+"""
 def distinct(versions)
   sort(members(reduce(mark, {}, versions)))
 end
 
+@doc """
+target_of: The version most repos hold, which the others move to; the last in sort order wins a tie.
+
+    target_of(%w[1 2 1]) #=> "1"
+    target_of(%w[1 2]) #=> "2"
+"""
 def target_of(versions)
   counts = tally(versions)
   reduce(
@@ -162,10 +273,18 @@ def target_of(versions)
   )
 end
 
+@doc """
+by_key: The values grouped under the key each one gives.
+"""
 def by_key(key, xs)
   reduce((m, x) -> grow(m, key(x), x), {}, xs)
 end
 
+@doc """
+skew_in: The skew of one item in one tree, in a list: its target, who holds which version, and the moves that end it. One version held by all is no skew.
+
+    skew_in({}, "serde", [["a", "serde", "1"]]) #=> []
+"""
 def skew_in(index, item, group)
   versions = map(pin_version, group)
   if size(distinct(versions)) < 2
@@ -202,6 +321,11 @@ def skew_in(index, item, group)
   end
 end
 
+@doc """
+skews_of: The skew of every item in every tree. A repo in no wave is left out.
+
+    skews_of({}, {}, []) #=> []
+"""
 def skews_of(index, ids, pins)
   usable = filter(
     fn(p)
@@ -236,6 +360,11 @@ def skews_of(index, ids, pins)
   )
 end
 
+@doc """
+propose: The whole plan: the waves, the skews, the moves in the order they must land, and the repos stuck in a cycle. An order that breaks an edge is refused.
+
+    propose([], [], []) #=> ["ok", [], [], [], []]
+"""
 def propose(ns, edges, pins)
   down = down_map(edges)
   walked = walk(down, ns, {}, [])

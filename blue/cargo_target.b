@@ -1,41 +1,93 @@
 use("retsu", %i[first flat_map indexes zip])
 
+@doc """
+bytes_of: The size of a target dir.
+
+    bytes_of([9, 60, false, "free"]) #=> 9
+"""
 def bytes_of(c)
   first(c)
 end
 
+@doc """
+age_of: The seconds since a target dir was last written.
+
+    age_of([9, 60, false, "free"]) #=> 60
+"""
 def age_of(c)
   c[1]
 end
 
+@doc """
+lock_held: Whether a build holds the dir's lock.
+
+    lock_held([9, 60, false, "free"]) #=> false
+"""
 def lock_held(c)
   c[2]
 end
 
+@doc """
+process_of: What the processes say of the dir: used, free, or unseen when they could not be read.
+
+    process_of([9, 60, false, "free"]) #=> "free"
+"""
 def process_of(c)
   c[3]
 end
 
+@doc """
+max_idle: The idle time past which a dir goes.
+
+    max_idle([4, 3, 2, 1]) #=> 4
+"""
 def max_idle(p)
   first(p)
 end
 
+@doc """
+budget: The bytes all dirs may hold together.
+
+    budget([4, 3, 2, 1]) #=> 3
+"""
 def budget(p)
   p[1]
 end
 
+@doc """
+pressure_budget: The bytes they may hold while the disk is under pressure.
+
+    pressure_budget([4, 3, 2, 1]) #=> 2
+"""
 def pressure_budget(p)
   p[2]
 end
 
+@doc """
+active_window: The age under which a dir counts as in use.
+
+    active_window([4, 3, 2, 1]) #=> 1
+"""
 def active_window(p)
   p[3]
 end
 
+@doc """
+removes: Whether a verdict deletes the dir.
+
+    removes("remove-idle") #=> true
+    removes("keep") #=> false
+"""
 def removes(v)
   v == "remove-idle" or v == "remove-over-budget"
 end
 
+@doc """
+effective_budget: The budget in force: the pressure budget when the disk is under pressure and it is the smaller one.
+
+    effective_budget([0, 100, 30, 0], true) #=> 30
+    effective_budget([0, 100, 30, 0], false) #=> 100
+"""
 def effective_budget(p, pressured)
   if pressured and pressure_budget(p) < budget(p)
     pressure_budget(p)
@@ -44,6 +96,13 @@ def effective_budget(p, pressured)
   end
 end
 
+@doc """
+verdict_of: The verdict on one dir before the budget is read. Any sign of use keeps it, and processes that could not be read count as use.
+
+    verdict_of([100, 0, 0, 10], [1, 200, true, "free"]) #=> "in-use-lock"
+    verdict_of([100, 0, 0, 10], [1, 200, false, "unseen"]) #=> "in-use-unseen"
+    verdict_of([100, 0, 0, 10], [1, 200, false, "free"]) #=> "remove-idle"
+"""
 def verdict_of(p, c)
   if lock_held(c)
     "in-use-lock"
@@ -60,6 +119,11 @@ def verdict_of(p, c)
   end
 end
 
+@doc """
+kept_bytes: The bytes that stay once every removal is done.
+
+    kept_bytes([[4], [6]], %w[keep remove-idle]) #=> 4
+"""
 def kept_bytes(cands, verdicts)
   reduce(
     fn(acc, cv)
@@ -74,6 +138,9 @@ def kept_bytes(cands, verdicts)
   )
 end
 
+@doc """
+removal_order: The dirs the budget may take, the longest idle first and the largest first among equals. A dir in use is never one.
+"""
 def removal_order(cands, verdicts)
   rows = zip(indexes(cands), zip(cands, verdicts))
   keep = filter((r) -> r[1][1] == "keep", rows)
@@ -84,6 +151,12 @@ def removal_order(cands, verdicts)
   )
 end
 
+@doc """
+trim_one: The next dir taken when the total is still over the limit.
+
+    trim_one([{}, 10], [0, [4]], 8) #=> [{0 => true}, 6]
+    trim_one([{}, 8], [0, [4]], 8) #=> [{}, 8]
+"""
 def trim_one(acc, row, limit)
   if acc[1] <= limit
     acc
@@ -92,6 +165,11 @@ def trim_one(acc, row, limit)
   end
 end
 
+@doc """
+trim: The verdicts after dirs are taken in order until the total fits the limit, and that total.
+
+    trim(%w[keep keep], [[1, [6]]], 10, 5) #=> [["keep", "remove-over-budget"], 4]
+"""
 def trim(verdicts, order, after, limit)
   trimmed = reduce((acc, row) -> trim_one(acc, row, limit), [{}, after], order)
   over = first(trimmed)
@@ -108,6 +186,9 @@ def trim(verdicts, order, after, limit)
   [final, trimmed[1]]
 end
 
+@doc """
+decide: The verdict on every dir, the bytes before and after, the budget used, and whether what stays is still over it.
+"""
 def decide(cands, p, pressured)
   verdicts = map((c) -> verdict_of(p, c), cands)
   total = reduce((acc, c) -> acc + bytes_of(c), 0, cands)
@@ -122,6 +203,11 @@ def decide(cands, p, pressured)
   [first(trimmed), total, after, limit, after > limit]
 end
 
+@doc """
+trim_held_one: The next held row taken when the total is still over the limit. A held row is its place and its bytes.
+
+    trim_held_one([{}, 10], [0, 4], 8) #=> [{0 => true}, 6]
+"""
 def trim_held_one(acc, row, limit)
   if acc[1] <= limit
     acc
@@ -159,14 +245,27 @@ test "within the limit nothing is trimmed"
   assert trim_held([10, 30], 50, 50) == [false, false]
 end
 
+@doc """
+day: The seconds in a day.
+
+    day #=> 86400
+"""
 def day()
   86400
 end
 
+@doc """
+policy: The policy the tests judge under: 14 idle days, a budget of 100, 30 under pressure, and an hour that counts as use.
+"""
 def policy()
   [14 * day, 100, 30, 3600]
 end
 
+@doc """
+idle: A target dir no one uses, for the tests.
+
+    idle(5, 1) #=> [5, 86400, false, "free"]
+"""
 def idle(bytes, days)
   [bytes, days * day, false, "free"]
 end
@@ -301,16 +400,30 @@ def need_bytes(state, free, goal)
   end
 end
 
+@doc """
+child_key: One number for the entry `j` of dir `i`.
+
+    child_key(2, 3) #=> 2000003
+"""
 def child_key(i, j)
   i * 1_000_000 + j
 end
 
+@doc """
+entry_rows: The entries of one dir that its verdicts would delete, each under its key.
+"""
 def entry_rows(i, cands, verdicts)
   pairs = zip(indexes(cands), zip(cands, verdicts))
   picked = filter((p) -> removes(p[1][1]), pairs)
   map((p) -> [child_key(i, first(p)), first(p[1])], picked)
 end
 
+@doc """
+take: The entry taken while the bytes freed are under the need; a need of -1 takes every entry.
+
+    take([5, {}], [7, [3]], 5) #=> [5, {}]
+    take([5, {}], [7, [3]], -1) #=> [8, {7 => true}]
+"""
 def take(acc, row, need)
   if need == -1 or first(acc) < need
     [first(acc) + bytes_of(row[1]), assoc(acc[1], first(row), true)]
@@ -319,6 +432,11 @@ def take(acc, row, need)
   end
 end
 
+@doc """
+final_verdicts: The verdicts of one dir's entries once the need is met: a removal that was not taken is a keep.
+
+    final_verdicts(0, %w[remove-idle keep], {}) #=> ["keep", "keep"]
+"""
 def final_verdicts(i, verdicts, taken)
   map(
     fn(p)
@@ -354,6 +472,9 @@ def plan_caches(entries, state, free, goal)
   )
 end
 
+@doc """
+cache_policy: The policy the tests judge shared caches under: a budget of 30 with or without pressure.
+"""
 def cache_policy()
   [14 * day, 30, 30, 3600]
 end

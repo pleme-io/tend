@@ -12,10 +12,20 @@ use("moji", [:glob_match?])
 
 use("retsu", [:size])
 
+@doc """
+hour: The seconds in an hour.
+
+    hour #=> 3600
+"""
 def hour()
   3600
 end
 
+@doc """
+gib: The bytes in a GiB.
+
+    gib #=> 1073741824
+"""
 def gib()
   1024 * 1024 * 1024
 end
@@ -60,6 +70,9 @@ def defaults()
   }
 end
 
+@doc """
+table: The settings of the scratch sweep, each with the values it takes.
+"""
 def table()
   [
     field("enabled", flag),
@@ -82,6 +95,9 @@ def table()
   ]
 end
 
+@doc """
+laid: One setting laid over the ones before it; a value the table refuses is reported and leaves the setting as it was.
+"""
 def laid(acc, pair)
   whys = record_whys(loosened(table), {pair[0] => pair[1]})
   if size(whys) == 0
@@ -105,6 +121,9 @@ def settings(overrides)
   )
 end
 
+@doc """
+marker_table: What a scratch dir's marker may say: who made it, when, how long it lives and why.
+"""
 def marker_table()
   [
     field("owner", text),
@@ -114,6 +133,11 @@ def marker_table()
   ]
 end
 
+@doc """
+missing: The names a marker must have and does not.
+
+    missing({"owner" => "a"}) #=> ["created_unix", "ttl_hours"]
+"""
 def missing(m)
   filter((k) -> get(m, k).nil?, %w[owner created_unix ttl_hours])
 end
@@ -176,10 +200,20 @@ def verdict_of(c, s, pressured)
   end
 end
 
+@doc """
+verdicts: The verdict of every candidate, in the order given.
+
+    verdicts([], {}, false) #=> []
+"""
 def verdicts(cands, s, pressured)
   map((c) -> verdict_of(c, s, pressured), cands)
 end
 
+@doc """
+cand: A scratch dir as the sweep measures one, for the tests.
+
+    cand(1, 2, 3, 4, "free")["idle_secs"] #=> 7200
+"""
 def cand(bytes, idle_h, age_s, ttl_s, process)
   {
     "bytes" => bytes,
@@ -199,11 +233,21 @@ def debris_names(names, s)
   filter((n) -> any?((p) -> glob_match?(p, n), s["patterns"]), names)
 end
 
+@doc """
+gib_words: Bytes as GiB with one decimal.
+
+    gib_words(1610612736) #=> "1.5 GiB"
+"""
 def gib_words(b)
   tenths = floor(b * 10 / gib)
   "#{floor(tenths / 10)}.#{tenths - floor(tenths / 10) * 10} GiB"
 end
 
+@doc """
+hours_words: Seconds as whole hours.
+
+    hours_words(7300) #=> "2h"
+"""
 def hours_words(secs)
   "#{floor(secs / hour)}h"
 end
@@ -226,10 +270,18 @@ def debris_line(d)
   end
 end
 
+@doc """
+reclaim_line: The sentence for a dir that was deleted: its size, the verdict that allowed it and its owner.
+"""
 def reclaim_line(r)
   "tend agent-scratch: ✅ reclaimed #{r["path"]} (#{gib_words(r["bytes"])}, #{r["verdict"]}, owner #{r["owner"]})"
 end
 
+@doc """
+failed_line: The sentence for a dir that could not be deleted, with the error.
+
+    failed_line({"path" => "/p", "error" => "busy"}) #=> "tend agent-scratch: ❌ could not reclaim /p: busy"
+"""
 def failed_line(r)
   "tend agent-scratch: ❌ could not reclaim #{r["path"]}: #{r["error"]}"
 end

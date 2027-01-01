@@ -6,14 +6,29 @@ build_cache: the verdict on the non-nix build caches a node holds. Every pleme-i
 
 use("retsu", [:size])
 
+@doc """
+gib: The bytes in a GiB.
+
+    gib #=> 1073741824
+"""
 def gib()
   1024 * 1024 * 1024
 end
 
+@doc """
+hour: The seconds in an hour.
+
+    hour #=> 3600
+"""
 def hour()
   3600
 end
 
+@doc """
+shown: How many caches the heartbeat names before it counts the rest.
+
+    shown #=> 5
+"""
 def shown()
   5
 end
@@ -54,10 +69,20 @@ def named(c)
   "#{c["path"]} (#{c["kind"]}, #{gib_words(c["bytes"])}, idle #{idle_words(c["idle_secs"])})"
 end
 
+@doc """
+total_bytes: The bytes of every cache found.
+
+    total_bytes([{"bytes" => 4}, {"bytes" => 6}]) #=> 10
+"""
 def total_bytes(found)
   reduce((acc, c) -> acc + c["bytes"], 0, found)
 end
 
+@doc """
+listed: The caches in words, the first `shown` of them named and the rest counted.
+
+    listed([]) #=> ""
+"""
 def listed(found)
   n = size(found)
   head = join(map(named, take(shown, found)), "; ")
@@ -94,6 +119,11 @@ def beat(found, unread)
   end
 end
 
+@doc """
+cache: A cargo target dir as the census reports one, for the tests.
+
+    cache("/t", 1, 2)["kind"] #=> "cargo-target"
+"""
 def cache(path, bytes, idle)
   {
     "path" => path,

@@ -32,14 +32,27 @@ use("retsu", %i[contains find_first first flat_map is_empty size take_n])
 
 use("shuugou", %i[group_by unique])
 
+@doc """
+severities: How loud a rule may be, loudest first.
+
+    first(severities) #=> "alert"
+"""
 def severities()
   %w[alert warn info]
 end
 
+@doc """
+kinds: What a rule may judge.
+
+    contains(kinds, "stash") #=> true
+"""
 def kinds()
   %w[branch remote-branch stash worktree backup-ref default-branch clone]
 end
 
+@doc """
+ops: How a rule's clause compares an item's field with its value. A number nobody could read passes no comparison.
+"""
 def ops()
   {
     "eq" => (a, b) -> a == b,
@@ -71,10 +84,22 @@ def holds?(item, clause)
   end
 end
 
+@doc """
+any_glob?: Whether a text matches one of the globs. A field that is not text matches none.
+
+    any_glob?(["a*"], "abc") #=> true
+    any_glob?(["a*"], nil) #=> false
+"""
 def any_glob?(globs, v)
   string?(v) and any?((g) -> glob_match?(g, v), globs)
 end
 
+@doc """
+within_scope?: Whether an item is inside a rule's scope. A bound the scope leaves out holds for all, and an unknown age is inside no age bound.
+
+    within_scope?({"org" => "a"}, {"org" => ["b"]}) #=> false
+    within_scope?({"age_hours" => nil}, {"min_age_hours" => 1}) #=> false
+"""
 def within_scope?(item, scope)
   list_ok = fn(key, field)
     get(scope, key).nil? or any_glob?(get(scope, key), get(item, field))
@@ -94,6 +119,9 @@ def within_scope?(item, scope)
     )
 end
 
+@doc """
+rule_holds?: Whether a rule judges an item: its kind, its scope and every clause hold.
+"""
 def rule_holds?(item, rule)
   contains(rule["kinds"], item["kind"]) and
     within_scope?(item, rule["scope"] or {}) and
@@ -128,6 +156,11 @@ def landed(item)
   end
 end
 
+@doc """
+carries_author?: Whether an item's kind has an author to read.
+
+    carries_author?({"kind" => "stash"}) #=> false
+"""
 def carries_author?(item)
   contains(%w[branch remote-branch backup-ref default-branch], item["kind"])
 end
@@ -149,6 +182,9 @@ def own?(item, own)
   end
 end
 
+@doc """
+enriched: An item with what the rules ask of it: its age, whether it landed, whose it is, and why it is only reported.
+"""
 def enriched(item, ctx)
   committed = item["committed_unix"]
   age = if committed.nil?
@@ -184,6 +220,11 @@ def enriched(item, ctx)
   )
 end
 
+@doc """
+fill: A template with an item's fields in their places.
+
+    fill("git -C {path} log {ref}", {"path" => "/p", "ref" => "x"}) #=> "git -C /p log x"
+"""
 def fill(template, item)
   reduce(
     (text, key) -> replace(text, "{#{key}}", to_s(get(item, key))),
@@ -192,6 +233,11 @@ def fill(template, item)
   )
 end
 
+@doc """
+look: The command that only looks at an item, for one that is not ours to change.
+
+    look({"kind" => "worktree", "path" => "/p"}) #=> "git -C /p worktree list"
+"""
 def look(item)
   kind = item["kind"]
   template = if kind == "stash"
@@ -218,6 +264,9 @@ def next_of(item, rule)
   end
 end
 
+@doc """
+scope_table: The bounds a scope may set.
+"""
 def scope_table()
   globs = list_of(text)
   [
@@ -230,6 +279,12 @@ def scope_table()
   ]
 end
 
+@doc """
+clause_why: Why a clause is refused, or nil when it stands.
+
+    clause_why(["age_hours", "ge", 2]) #=> nil
+    clause_why(["ahead", "ge"]) != nil #=> true
+"""
 def clause_why(c)
   if not list?(c) or length(c) < 2
     "#{c} is not [field, op, value]"
@@ -242,16 +297,29 @@ def clause_why(c)
   end
 end
 
+@doc """
+scope_why: Why a scope is refused, or nil when it stands.
+"""
 def scope_why(v)
   first(kousei::record_whys(scope_table, v))
 end
 
+@doc """
+example_why: Why an example is refused, or nil when it stands.
+
+    example_why({"item" => {}, "expect" => "active"}) #=> nil
+"""
 def example_why(e)
   if not map?(e) or e["item"].nil? or e["expect"].nil?
     "#{e} is not {item:, expect:}"
   end
 end
 
+@doc """
+some_examples: A check that a list holds at least one example and that each one stands.
+
+    some_examples(example_why)([]) #=> "a rule carries at least one example"
+"""
 def some_examples(check)
   fn(v)
     if not list?(v) or is_empty(v)
@@ -262,6 +330,9 @@ def some_examples(check)
   end
 end
 
+@doc """
+schema: What a rule may say, field by field.
+"""
 def schema()
   {
     rule: [
@@ -277,6 +348,11 @@ def schema()
   }
 end
 
+@doc """
+stringed: A value with text for every map key, as JSON hands one over.
+
+    stringed({a: [{b: 1}]}) #=> {"a" => [{"b" => 1}]}
+"""
 def stringed(v)
   if map?(v)
     reduce(
@@ -291,14 +367,27 @@ def stringed(v)
   end
 end
 
+@doc """
+rule: A rule entry with its fields keyed by text.
+"""
 def rule(name, fields)
   entry(:rule, name, stringed(fields))
 end
 
+@doc """
+example: An item and the verdict it must get.
+
+    example({kind: "stash"}, "x")[:expect] #=> "x"
+"""
 def example(item, expect)
   {item:, expect:}
 end
 
+@doc """
+branch_kinds: The kinds that are branches, here and on the remote.
+
+    branch_kinds #=> ["branch", "remote-branch"]
+"""
 def branch_kinds()
   %w[branch remote-branch]
 end
@@ -340,6 +429,11 @@ def checked_out_scope(open)
   end
 end
 
+@doc """
+unlanded: The verdict an old branch with work in it gets, by whether the overdue rule is on.
+
+    unlanded({"enabled" => false}) #=> "lingering"
+"""
 def unlanded(open)
   if open["enabled"]
     "overdue-branch"
@@ -348,6 +442,9 @@ def unlanded(open)
   end
 end
 
+@doc """
+active_examples: The examples at the edge where a branch stops being young.
+"""
 def active_examples(open)
   hours = young_hours(open)
   older = example({kind: "branch", age_hours: hours, ahead: 4}, unlanded(open))
@@ -358,6 +455,9 @@ def active_examples(open)
   end
 end
 
+@doc """
+builtin: The rules tend ships with, in the order they are asked.
+"""
 def builtin(open)
   after = unlanded(open)
   [
@@ -656,6 +756,11 @@ def builtin(open)
   ]
 end
 
+@doc """
+lifted: An entry of the config as a kousei entry. What is not a map is handed on for the judge to refuse.
+
+    lifted(3) #=> 3
+"""
 def lifted(e)
   if not map?(e)
     e
@@ -676,10 +781,20 @@ def lifted(e)
   end
 end
 
+@doc """
+plain?: Whether an entry declares a rule of its own.
+
+    plain?(3) #=> false
+"""
 def plain?(e)
   map?(e) and kind_of(e) == :rule
 end
 
+@doc """
+open_off: The entry that turns the overdue rule off.
+
+    open_off["name"] #=> "overdue-branch"
+"""
 def open_off()
   {
     "entry" => "off",
@@ -726,6 +841,9 @@ def rules_with(entries, open)
   }
 end
 
+@doc """
+wire_rules: The rules in force as the daemon takes them, without their examples, with what is off and what was refused.
+"""
 def wire_rules(entries, open)
   out = rules_with(entries, open)
   {
@@ -735,6 +853,12 @@ def wire_rules(entries, open)
   }
 end
 
+@doc """
+rank: A severity's place in the order, loudest first.
+
+    rank("alert") #=> 0
+    rank("info") #=> 2
+"""
 def rank(severity)
   if severity == "alert"
     0
@@ -745,14 +869,27 @@ def rank(severity)
   end
 end
 
+@doc """
+unclassified: The rule for an item no rule judges. It warns, since a gap in the rules is a finding.
+
+    unclassified["severity"] #=> "warn"
+"""
 def unclassified()
   {"name" => "unclassified", "verdict" => "unclassified", "severity" => "warn"}
 end
 
+@doc """
+classified: The first rule that judges an item.
+
+    classified({"kind" => "x"}, [])["verdict"] #=> "unclassified"
+"""
 def classified(item, rules)
   find_first((r) -> rule_holds?(item, r), rules) or unclassified
 end
 
+@doc """
+judged_row: One item judged, as the row the daemon reads.
+"""
 def judged_row(raw, rules, ctx)
   item = enriched(raw, ctx)
   rule = classified(item, rules)
@@ -776,18 +913,36 @@ def judge_items(items, rules, ctx)
   map((i) -> judged_row(i, rules, ctx), items)
 end
 
+@doc """
+verdict_of: The verdict in a judged row.
+
+    verdict_of(["landed", "r", "warn"]) #=> "landed"
+"""
 def verdict_of(row)
   first(row)
 end
 
+@doc """
+severity_of: The severity in a judged row.
+
+    severity_of(["landed", "r", "warn"]) #=> "warn"
+"""
 def severity_of(row)
   row[2]
 end
 
+@doc """
+judge: Every item judged under the rules in force.
+
+    judge([], {rules: []}, {}) #=> []
+"""
 def judge(items, standing, ctx)
   judge_items(items, standing[:rules], ctx)
 end
 
+@doc """
+class_row: One verdict's row of the summary: how many items hold it, in how many repos.
+"""
 def class_row(group)
   rows = group[1]
   {
@@ -811,6 +966,12 @@ def classes(rows)
   sort_stable_by((c) -> c["rank"] * 1_000_000 - c["count"], counted)
 end
 
+@doc """
+plural: A count with its word.
+
+    plural(1, "repo") #=> "1 repo"
+    plural(2, "repo") #=> "2 repos"
+"""
 def plural(n, word)
   if n == 1
     "#{n} #{word}"
@@ -819,10 +980,19 @@ def plural(n, word)
   end
 end
 
+@doc """
+class_line: A summary row as its sentence, with the command that lists the items.
+"""
 def class_line(c)
   "tend sprawl: #{c["count"]} #{c["verdict"]} in #{plural(c["repos"], "repo")} (#{c["severity"]}); tend sprawl --verdict #{c["verdict"]}."
 end
 
+@doc """
+age_words: Seconds in the largest unit that fits.
+
+    age_words(59) #=> "59s"
+    age_words(7200) #=> "2h"
+"""
 def age_words(secs)
   if secs < 60
     "#{secs}s"
@@ -835,10 +1005,16 @@ def age_words(secs)
   end
 end
 
+@doc """
+stale_line: The sentence that says the counts come from an old snapshot, and why.
+"""
 def stale_line(meta)
   "tend sprawl: the snapshot is #{age_words(meta["age_secs"])} old, so these counts may be behind. #{meta["why"]}"
 end
 
+@doc """
+blind_line: The sentence that says some repos were not read, so no one takes them for clean.
+"""
 def blind_line(meta)
   "tend sprawl: #{plural(meta["blind"], "repo")} blind of #{meta["total"]}: unread, not zero; tend sprawl --json lists them."
 end
@@ -870,6 +1046,12 @@ def session_lines(classes, meta)
   end
 end
 
+@doc """
+hours_words: Hours, in days from two days on.
+
+    hours_words(47) #=> "47h"
+    hours_words(48) #=> "2d"
+"""
 def hours_words(h)
   if h < 48
     "#{h}h"
@@ -878,6 +1060,9 @@ def hours_words(h)
   end
 end
 
+@doc """
+alert_line: One branch that needs someone, across its local and remote copies: its greatest age, whether it is pushed, and the ways to settle it.
+"""
 def alert_line(group)
   rows = group[1]
   head = first(rows)
@@ -924,6 +1109,12 @@ def alert_lines(rows, cap)
   end
 end
 
+@doc """
+status_mark: The mark for a branch: the severity decides, and a quiet one is a tick only while active.
+
+    status_mark(["active", 2]) #=> "✅"
+    status_mark(["landed", 1]) #=> "⚠️"
+"""
 def status_mark(row)
   if row[1] == 0
     "❌"
@@ -936,6 +1127,11 @@ def status_mark(row)
   end
 end
 
+@doc """
+verdict_words: A verdict as a person reads it.
+
+    verdict_words("landed") #=> "landed, not deleted"
+"""
 def verdict_words(verdict)
   if verdict == "landed"
     "landed, not deleted"
@@ -944,6 +1140,9 @@ def verdict_words(verdict)
   end
 end
 
+@doc """
+branch_line: One branch in a repo's list: its age, whether it is pushed, its state and where it is checked out.
+"""
 def branch_line(row)
   held = if row[5] == true
     "pushed"
@@ -960,6 +1159,9 @@ def branch_line(row)
   "    #{status_mark(row)} #{row[3]}: #{hours_words(row[4])} old, #{held}, #{row[6]}, #{verdict_words(row[0])}#{place}"
 end
 
+@doc """
+oldest_first: The rows from the oldest to the youngest; ties keep their order.
+"""
 def oldest_first(rows)
   sort_stable_by((r) -> -r[4], rows)
 end
@@ -1115,10 +1317,16 @@ def context(now, own, orgs)
   }
 end
 
+@doc """
+ctx_fixture: The context the rules' own examples and the tests are judged in.
+"""
 def ctx_fixture()
   context(1000 * 3600, ["self"], [])
 end
 
+@doc """
+touched_line: The sentence for one repo: how many items it holds of each verdict.
+"""
 def touched_line(group)
   rows = group[1]
   words = map(
@@ -1141,6 +1349,11 @@ def touched_lines(rows)
   map(touched_line, group_by(loud, first))
 end
 
+@doc """
+item: An item of ours with plain fields, overlaid with the ones a test or an example sets.
+
+    item("branch", {"ahead" => 2})["ahead"] #=> 2
+"""
 def item(kind, fields)
   overlay(
     {
@@ -1158,6 +1371,9 @@ def item(kind, fields)
   )
 end
 
+@doc """
+example_failure: The failure of one example, in a list, when its item gets another verdict.
+"""
 def example_failure(rule, ex, rules, ctx)
   fields = stringed(ex["item"])
   kind = fields["kind"] or first(rule["kinds"])
@@ -1176,6 +1392,9 @@ def example_failure(rule, ex, rules, ctx)
   end
 end
 
+@doc """
+rule_failures: The failures of a rule's examples. A rule none of whose examples reach its own verdict fails too.
+"""
 def rule_failures(rule, rules, ctx)
   examples = rule["examples"]
   shown = flat_map(examples, (ex) -> example_failure(rule, ex, rules, ctx))
@@ -1216,6 +1435,9 @@ def validate(entries, open)
   }
 end
 
+@doc """
+one: The verdict on one item under the rules tend ships with, for the tests.
+"""
 def one(kind, fields)
   verdict_of(judge([item(kind, fields)], rules_of([]), ctx_fixture)[0])
 end
@@ -1246,6 +1468,9 @@ test "a branch of unread age lingers rather than alerting"
   assert one("branch", {"age_hours" => nil, "ahead" => 5}) == "lingering"
 end
 
+@doc """
+with_open: The verdict on one item with the overdue rule set as given, for the tests.
+"""
 def with_open(kind, fields, open)
   verdict_of(judge([item(kind, fields)], rules_with([], open), ctx_fixture)[0])
 end
@@ -1323,6 +1548,12 @@ test "an unread author is treated as foreign"
   assert one("branch", {"author" => nil, "ahead" => 0}) == "foreign-author"
 end
 
+@doc """
+destructive?: Whether a command deletes something.
+
+    destructive?("git branch -D x") #=> true
+    destructive?("git log") #=> false
+"""
 def destructive?(text)
   any?(
     (w) -> includes(text, w),

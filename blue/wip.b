@@ -1,14 +1,31 @@
 use("junjo", [:sort_stable_by])
 use("retsu", %i[first indexes])
 
+@doc """
+age_of: The seconds since a branch's last commit.
+
+    age_of([3600, 4]) #=> 3600
+"""
 def age_of(b)
   first(b)
 end
 
+@doc """
+ahead_of: The commits a branch has that main does not, -1 when nobody could count them.
+
+    ahead_of([3600, 4]) #=> 4
+"""
 def ahead_of(b)
   b[1]
 end
 
+@doc """
+verdict_of: What a branch is: active while younger than the threshold, landed when it holds nothing main lacks, else lingering.
+
+    verdict_of(10, [5, 2]) #=> "active"
+    verdict_of(10, [20, 0]) #=> "landed"
+    verdict_of(10, [20, -1]) #=> "lingering"
+"""
 def verdict_of(threshold, b)
   if age_of(b) < threshold
     "active"
@@ -19,12 +36,22 @@ def verdict_of(threshold, b)
   end
 end
 
+@doc """
+decide: The verdict of each branch in the order given, and the branches' places from the oldest to the youngest.
+
+    decide([[5, 1], [20, 0]], 10) #=> [["active", "landed"], [1, 0]]
+"""
 def decide(branches, threshold)
   verdicts = map((b) -> verdict_of(threshold, b), branches)
   order = sort_stable_by((i) -> -age_of(branches[i]), indexes(branches))
   [verdicts, order]
 end
 
+@doc """
+hour: The seconds in an hour.
+
+    hour #=> 3600
+"""
 def hour()
   3600
 end
