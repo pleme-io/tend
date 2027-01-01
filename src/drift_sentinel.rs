@@ -227,7 +227,13 @@ pub fn default_checks() -> BTreeMap<String, DriftCheck> {
             "spec",
             "pleme-io/bidama-tsukiawase",
             &["nix", "build", ".#checks.{system}.spec", "--no-link"],
-            &[&at("engenho"), &at("bidama-tsukiawase"), &at("vendaval")],
+            &[
+                &at("engenho"),
+                &at("bidama-tsukiawase"),
+                &at("vendaval"),
+                &at("vigy"),
+                &at("mado"),
+            ],
             720,
         ),
     );
