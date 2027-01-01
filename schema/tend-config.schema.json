@@ -708,7 +708,9 @@
               "dirs": [
                 "~/code/github/pleme-io/engenho",
                 "~/code/github/pleme-io/bidama-tsukiawase",
-                "~/code/github/pleme-io/vendaval"
+                "~/code/github/pleme-io/vendaval",
+                "~/code/github/pleme-io/vigy",
+                "~/code/github/pleme-io/mado"
               ],
               "drift_on": [],
               "enable": true,
@@ -2625,7 +2627,9 @@
             "dirs": [
               "~/code/github/pleme-io/engenho",
               "~/code/github/pleme-io/bidama-tsukiawase",
-              "~/code/github/pleme-io/vendaval"
+              "~/code/github/pleme-io/vendaval",
+              "~/code/github/pleme-io/vigy",
+              "~/code/github/pleme-io/mado"
             ],
             "drift_on": [],
             "enable": true,
