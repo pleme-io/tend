@@ -222,6 +222,19 @@ pub fn default_checks() -> BTreeMap<String, DriftCheck> {
         ),
     );
     checks.insert(
+        "pages".to_owned(),
+        DriftCheck {
+            drift_on: strings(&["❌"]),
+            ..command_check(
+                "pages",
+                "pleme-io/mado",
+                &["shinchoku", "pages", "fleet", "--dir", "."],
+                &["~/code/github/pleme-io"],
+                720,
+            )
+        },
+    );
+    checks.insert(
         "spec".to_owned(),
         command_check(
             "spec",
@@ -419,7 +432,7 @@ impl Runner for SystemRunner {
         let mut child = match spawned {
             Ok(c) => c,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                return Ran::Failed(format!("{program}: not found on PATH"))
+                return Ran::Failed(format!("{program}: not found on PATH"));
             }
             Err(e) => return Ran::Failed(format!("{program}: {e}")),
         };
@@ -530,6 +543,17 @@ fn clip(s: &str) -> String {
     } else {
         flat.chars().take(DETAIL_MAX_CHARS).collect::<String>() + "…"
     }
+}
+
+fn marked_lines(stdout: &str, stderr: &str, markers: &[String]) -> Option<String> {
+    let lines: Vec<&str> = stdout
+        .lines()
+        .chain(stderr.lines())
+        .map(str::trim)
+        .filter(|l| markers.iter().any(|m| l.contains(m.as_str())))
+        .map(|l| l.trim_matches(['|', ' ']))
+        .collect();
+    (!lines.is_empty()).then(|| clip(&lines.join("; ")))
 }
 
 #[must_use]
@@ -654,7 +678,11 @@ fn observe_command(check: &DriftCheck, runner: &dyn Runner, now: u64) -> Observa
                             {
                                 let mut i = Instance::seen(&name);
                                 i.drifted = true;
-                                i.detail = format!("exit {c}: {}", gist(&stderr));
+                                i.detail = format!(
+                                    "exit {c}: {}",
+                                    marked_lines(&stdout, &stderr, &check.drift_on)
+                                        .unwrap_or_else(|| gist(&stderr))
+                                );
                                 i
                             } else {
                                 Instance::blind(
@@ -1590,7 +1618,10 @@ mod tests {
     #[test]
     fn the_repo_check_reads_the_catalog_with_the_repo_forge_built_from_the_same_checkout() {
         let repo = &default_checks()["repo"];
-        assert_eq!(repo.dirs, vec!["~/code/github/pleme-io/repo-forge".to_owned()]);
+        assert_eq!(
+            repo.dirs,
+            vec!["~/code/github/pleme-io/repo-forge".to_owned()]
+        );
         assert_eq!(&repo.command[..4], &["nix", "run", ".#default", "--"]);
         assert_eq!(
             &repo.command[4..],
@@ -1610,9 +1641,32 @@ mod tests {
             "chart",
             "skill",
             "spec",
+            "pages",
         ] {
             assert!(kinds.iter().any(|x| x == k), "no default check for {k}");
         }
+    }
+
+    #[test]
+    fn the_pages_check_names_each_project_past_its_allowance_and_is_blind_when_one_cannot_be_read()
+    {
+        let check = &default_checks()["pages"];
+        let table = "| project | pages | owed | allowed | a week | |\n|---|---|---|---|---|---|\n| tea | 9 | 5 | 2 | 1 | ❌ 3 past |\n| pot | 4 | 1 | 0 | 1 | ❌ 1 past |\n| cup | 2 | 0 | 0 | 1 | ✅ |";
+        let root = std::env::temp_dir();
+        let name = instance_name(&root);
+        let mut here = check.clone();
+        here.dirs = vec![root.display().to_string()];
+        let runner = FakeRunner::with(&[(name.as_str(), Some(1), table, "")]);
+        let seen = observe_command(&here, &runner, NOW);
+        assert!(seen.instances[0].drifted);
+        assert_eq!(
+            seen.instances[0].detail,
+            "exit 1: tea / 9 / 5 / 2 / 1 / ❌ 3 past; pot / 4 / 1 / 0 / 1 / ❌ 1 past"
+        );
+        runner.set(&name, Some(2), "❔ tin: no git here", "");
+        let blind = observe_command(&here, &runner, NOW);
+        assert!(!blind.instances[0].drifted);
+        assert_eq!(blind.instances[0].sight, "blind");
     }
 
     #[test]

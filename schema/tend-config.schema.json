@@ -605,6 +605,32 @@
               "timeout_minutes": 30,
               "workflow": ""
             },
+            "pages": {
+              "branch": "main",
+              "cadence_minutes": 720,
+              "command": [
+                "shinchoku",
+                "pages",
+                "fleet",
+                "--dir",
+                "."
+              ],
+              "dirs": [
+                "~/code/github/pleme-io"
+              ],
+              "drift_on": [
+                "❌"
+              ],
+              "enable": true,
+              "kind": "pages",
+              "read": "exit-status",
+              "red_window_hours": 24,
+              "repos": [],
+              "source": "command",
+              "template": "pleme-io/mado",
+              "timeout_minutes": 30,
+              "workflow": ""
+            },
             "repo": {
               "branch": "main",
               "cadence_minutes": 360,
@@ -2521,6 +2547,32 @@
             "repos": [],
             "source": "command",
             "template": "pleme-io/helmworks",
+            "timeout_minutes": 30,
+            "workflow": ""
+          },
+          "pages": {
+            "branch": "main",
+            "cadence_minutes": 720,
+            "command": [
+              "shinchoku",
+              "pages",
+              "fleet",
+              "--dir",
+              "."
+            ],
+            "dirs": [
+              "~/code/github/pleme-io"
+            ],
+            "drift_on": [
+              "❌"
+            ],
+            "enable": true,
+            "kind": "pages",
+            "read": "exit-status",
+            "red_window_hours": 24,
+            "repos": [],
+            "source": "command",
+            "template": "pleme-io/mado",
             "timeout_minutes": 30,
             "workflow": ""
           },
