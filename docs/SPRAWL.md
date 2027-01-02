@@ -77,6 +77,7 @@ first:
 | `bulk-sweep-stash` | info | message holds `retire-spec-autostash-` or `claude-fleet-clean-` |
 | `individual-stash` | warn | any other stash |
 | `backup-ref` | info | any `refs/backup/*` |
+| `kept-branch` | info | a branch a program moves and others follow (`v1` of an action, `promoted`), or one of a running land; `next` never deletes it (theory `ONLY-MAIN.md`) |
 | `foreign-author` | info | the tip's author is not the operator, or was not read |
 | `checked-out` | info | a local branch some worktree has checked out |
 | `active` | info | younger than `sprawl.open_branch.max_age_hours` (48); 72 when the open-branch alert is off |

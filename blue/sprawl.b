@@ -384,6 +384,18 @@ def example(item, expect)
 end
 
 @doc """
+kept_refs: The branches a program moves and others follow, and those of a land that runs: deleting one breaks who follows it (theory ONLY-MAIN.md).
+
+    member?("origin/promoted", kept_refs) #=> true
+"""
+def kept_refs()
+  flat_map(
+    %w[v? v?? promoted land-queue/* land-verdict/* land/*],
+    (name) -> [name, "origin/#{name}"]
+  )
+end
+
+@doc """
 branch_kinds: The kinds that are branches, here and on the remote.
 
     branch_kinds #=> ["branch", "remote-branch"]
@@ -622,6 +634,37 @@ def builtin(open)
               author: "someone"
             },
             "backup-ref"
+          )
+        ]
+      }
+    ),
+    rule(
+      "kept-branch",
+      {
+        verdict: "kept-branch",
+        kinds: branch_kinds,
+        scope: {ref: kept_refs},
+        when: [["landed", "eq", true]],
+        severity: "info",
+        announce: false,
+        next: "git -C {path} log --oneline -3 {ref}",
+        examples: [
+          example(
+            {kind: "remote-branch", ref: "origin/v1", landed: true, ahead: 0},
+            "kept-branch"
+          ),
+          example(
+            {
+              kind: "remote-branch",
+              ref: "origin/promoted",
+              landed: true,
+              ahead: 0
+            },
+            "kept-branch"
+          ),
+          example(
+            {kind: "branch", ref: "land-queue/x", landed: true, ahead: 0},
+            "kept-branch"
           )
         ]
       }
