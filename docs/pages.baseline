@@ -1,0 +1,3 @@
+# pays: 1 a week, from 0 on 2027-01-01
+# receipt: first-measure: the pages of tend, 2027-01-01
+# except: docs/CARGO-TARGET.md `blue/target` because it is a directory of another checkout

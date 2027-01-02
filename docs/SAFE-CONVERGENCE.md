@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-12-15
+---
+
 # Safe Convergence — typed DriftEvent + Reaction matrix
 
 > **Status:** draft (2026-05-28). Authored after the 233-repo mid-rebase

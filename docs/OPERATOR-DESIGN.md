@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-04-26
+---
+
 # tend operator — Fleet Update Controller
 
 > **Status:** design — no code yet. Captures architectural decisions

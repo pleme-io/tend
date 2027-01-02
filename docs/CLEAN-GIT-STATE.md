@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-10-26
+---
+
 ## Clean git state: status states, session hooks, push_ahead
 
 The 2026-10-08 sweep of 1,335 repos found work `tend status` could not name: a

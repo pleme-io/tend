@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-07-28
+---
+
 # tend — the reconciler vocabulary (DESIGN)
 
 > **Tier-honest.** Everything below is **DESIGN**. No code in this document is

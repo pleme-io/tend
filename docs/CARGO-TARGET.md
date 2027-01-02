@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/cargo_target.rs
+checked: 2027-01-02
+seal: 2d6cbbc1a6e8
+---
+
 ## Cargo target dirs (`src/cargo_target.rs`)
 
 Local `cargo`/rust-analyzer output under the workspace repos is unmanaged by

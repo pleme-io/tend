@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-11-11
+---
+
 # tend Architecture
 
 ## Problem

@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/sprawl.rs, blue/sprawl.b
+checked: 2027-01-02
+seal: d605978b0ce7
+---
+
 # sprawl
 
 `tend sprawl` keeps agents aware of branches, stashes, worktrees and backup
@@ -44,6 +51,8 @@ For each repo, deduplicated across linked worktrees:
 - Linked worktrees: path exists, dirty, branch.
 - `refs/backup/*`.
 - The default branch, only when it differs from origin and has no merge base.
+- The clone, when its last fetch is an hour old or its default branch is behind origin:
+  the time of the fetch, how many commits it lacks, and the age of the oldest of them.
 
 The three patch counts cost a process each, so they are kept per `(path, ref,
 sha, base sha)` in the snapshot and read again only when a ref or the base
@@ -59,6 +68,9 @@ first:
 | Verdict | Severity | When |
 |---|---|---|
 | `default-branch-diverged` | alert | no merge base with origin: a rewritten origin |
+| `stale-fetch` | alert | the clone's last fetch is 6 hours old or older |
+| `behind-upstream` | alert | the clone lacks commits of origin for 2 hours or longer |
+| `catching-up` | info | any other clone that is behind or not freshly fetched; `tend` pulls it on its next pass |
 | `dead-worktree` | warn | the worktree's path is gone |
 | `dirty-worktree` | warn | the worktree has uncommitted paths |
 | `idle-worktree` | info | any other linked worktree |

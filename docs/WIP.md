@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/wip.rs
+checked: 2027-01-02
+seal: 4c235b62f09f
+---
+
 # wip branches
 
 `src/wip.rs` reads the `wip/<domain-slug>` branches from each repo's last
